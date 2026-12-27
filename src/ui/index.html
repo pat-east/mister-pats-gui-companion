@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art:; style-src 'self' 'unsafe-inline'">
+  <title>MiSTer Pat's GUI Companion</title>
+  <link rel="stylesheet" href="../node_modules/@fontsource/space-grotesk/400.css">
+  <link rel="stylesheet" href="../node_modules/@fontsource/space-grotesk/700.css">
+  <link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="login">
+    <img id="logo" src="../assets/logo.jpg" alt="MiSTer Pat">
+    <div id="splash" role="status"><span class="spinner"></span> <span id="splash-text">Starting.</span></div>
+    <form id="login-form" hidden>
+      <h1>MiSTer Pat's GUI Companion</h1>
+      <p>Switch the API on at the MiSTer: Settings → System → API.</p>
+      <label>IP address
+        <input id="address" placeholder="192.168.1.20" required autofocus spellcheck="false">
+      </label>
+      <label>Access token
+        <input id="token" placeholder="K7M2 9QXA" required spellcheck="false" autocomplete="off">
+      </label>
+      <label class="check"><input id="remember" type="checkbox" checked> Remember this MiSTer</label>
+      <button type="submit" class="primary">Connect</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="shell" hidden>
+    <header>
+      <div><button type="button" id="profile-tab" hidden></button></div>
+      <nav id="tabs"></nav>
+      <div class="clock"><strong id="time"></strong><span id="date"></span></div>
+    </header>
+    <main id="view"></main>
+    <footer>
+      <div id="now-playing"></div>
+      <div class="hints"><b>←↑↓→</b> Move <b>Enter</b> Open <b>Esc</b> Back <b>hold X</b> Favorite <b>S</b> Search <b>1–9</b> Tabs</div>
+      <div id="device"></div>
+    </footer>
+  </div>
+
+  <dialog id="detail"></dialog>
+  <div id="toast" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

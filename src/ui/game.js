@@ -1,0 +1,194 @@
+// The game dialog: details, screenshots, achievements and everything that can be done with one game.
+import { achievementRow, act, bone, button, call, confirm, el, failed, form, icon, sheet, spinner, toast, unwrap } from './dom.js';
+import { createPlaylist } from './playlists.js';
+import { state } from './state.js';
+import { cover } from './views.js';
+
+const dialog = document.querySelector('#detail');
+
+const art = (kind, params) => `art://${kind}/?${new URLSearchParams(params)}`;
+
+const closeButton = () => el('button', { type: 'button', className: 'close', title: 'Close', ariaLabel: 'Close', onclick: () => dialog.close() }, icon('x-lg'));
+
+const chip = (picture, text, label, kind = '') =>
+  (text ? el('span', { className: `pill ${kind}`, title: label, ariaLabel: `${label}: ${text}` }, icon(picture), String(text)) : null);
+
+// The less frequent actions, behind "…". A popover closes itself on Esc and on a click elsewhere.
+function moreMenu(entries) {
+  const menu = el('div', { className: 'menu', popover: 'auto' }, entries.map(([picture, label, action, props = {}]) =>
+    el('button', { type: 'button', ...props, onclick: act(async () => { menu.hidePopover(); await action(); }) }, icon(picture), label)));
+  const toggle = el('button', {
+    type: 'button',
+    title: 'More',
+    ariaLabel: 'More',
+    onclick: () => {
+      menu.togglePopover();
+      if (!menu.matches(':popover-open')) return;
+      // Under the button, or above it where there is no room.
+      const at = toggle.getBoundingClientRect();
+      const below = at.bottom + 6;
+      menu.style.left = `${Math.min(at.left, window.innerWidth - menu.offsetWidth - 8)}px`;
+      menu.style.top = `${below + menu.offsetHeight < window.innerHeight ? below : at.top - menu.offsetHeight - 6}px`;
+      menu.querySelector('button:enabled')?.focus();
+    },
+  }, icon('three-dots'));
+  return [toggle, menu];
+}
+
+export async function openGame(game) {
+  const waitingFor = el('div', { className: 'detail' }, cover({ ...game, favorite: false }, 'detail'),
+    el('div', {}, el('h1', {}, game.title), spinner('Loading details.'), bone('line'), bone('line'), bone('line short')));
+  dialog.replaceChildren(closeButton(), waitingFor);
+  if (!dialog.open) dialog.showModal();
+  let detail;
+  try {
+    detail = await call('game', game.systemId, game.gameId);
+  } catch (error) {
+    if (waitingFor.isConnected && dialog.open) waitingFor.lastChild.replaceChildren(el('h1', {}, game.title), failed(error.message, () => openGame(game)));
+    return;
+  }
+  if (!waitingFor.isConnected || !dialog.open) return; // closed meanwhile
+  render(detail);
+}
+
+function render(detail) {
+  const { systemId, gameId } = detail;
+  let favorite = Boolean(detail.favorite);
+  const versions = el('select', { ariaLabel: 'Version' },
+    el('option', { value: '' }, 'Last played version'),
+    (detail.versions ?? []).map((version) => el('option', { value: version.id }, version.label || version.id)));
+  versions.hidden = !(detail.versions?.length > 1);
+
+  const play = button([icon('play-fill'), ' Play'], async () => {
+    try {
+      await call('launch', systemId, gameId, versions.value || undefined);
+    } catch (error) {
+      if (error.code === 'needs_version') {
+        versions.firstChild.textContent = 'Choose a version';
+        versions.focus();
+      }
+      throw error;
+    }
+    dialog.close();
+    toast(`Starting ${detail.title}`);
+    state.afterLaunch();
+  }, { className: 'primary', disabled: !state.control });
+
+  const star = el('button', { type: 'button', disabled: !state.control });
+  const paintStar = () => {
+    star.title = favorite ? 'Remove favorite' : 'Add to favorites';
+    star.ariaLabel = star.title;
+    star.replaceChildren(icon(favorite ? 'star-fill' : 'star'));
+  };
+  paintStar();
+  star.addEventListener('click', act(async () => {
+    await call('setInPlaylist', 'favorites', systemId, gameId, !favorite);
+    favorite = !favorite;
+    paintStar();
+  }));
+
+  const manage = state.manage ? {} : { disabled: true, title: 'Needs "Allow managing games" on the MiSTer' };
+  const more = moreMenu([
+    ['bookmark-plus', 'Add to playlist', () => choosePlaylist(detail), { disabled: !state.control }],
+    ['trophy', 'Achievements', () => showAchievements(detail)],
+    ['image', 'Set cover', async () => {
+      toast('Choose a picture. Sending it can take a moment.');
+      const done = unwrap(await window.mister.setBoxart(detail.uid));
+      if (done.cancelled) return;
+      state.artRevision++; // the same address now shows another picture
+      toast('Cover saved.');
+      openGame(detail);
+    }, { disabled: !state.control }],
+    ['pencil', 'Rename', () => rename(detail, versions.value), manage],
+    ['trash', 'Delete', () => remove(detail, versions.value), { className: 'danger', ...manage }],
+  ]);
+
+  const shots = Array.from({ length: detail.screenshotCount ?? 0 }, (_, index) => {
+    const source = (size) => art('shot', { s: systemId, g: gameId, n: index, size });
+    const picture = el('img', { alt: `Screenshot ${index + 1}`, src: source('home'), onerror: () => picture.parentElement.remove() });
+    return el('button', {
+      type: 'button',
+      className: 'shot',
+      onclick: () => sheet(detail.title, el('img', { className: 'large', alt: '', src: source('detail') })),
+    }, picture);
+  });
+
+  // Laid out like the GUI's Game options: a line under the title, pills, the description below the picture and the
+  // makers small above the buttons.
+  const rating = Number.parseFloat(detail.rating);
+  const chips = [chip('person-fill', detail.players, 'Players'), chip('star-fill', Number.isNaN(rating) ? '' : rating.toFixed(1), 'Rating', 'warm')].filter(Boolean);
+  const makers = [detail.developer && `Developer ${detail.developer}`, (detail.publisher ?? detail.manufacturer) && `Publisher ${detail.publisher ?? detail.manufacturer}`].filter(Boolean).join(' · ');
+
+  dialog.replaceChildren(closeButton(), el('div', { className: 'detail' },
+    el('div', { className: 'detail-picture' },
+      cover({ ...detail, favorite: false }, 'detail'),
+      detail.overview ? el('p', { className: 'overview' }, detail.overview) : null),
+    el('div', { className: 'detail-facts' },
+      el('h1', {}, detail.title),
+      el('div', { className: 'subline' }, el('span', {}, detail.system?.name ?? detail.systemName ?? ''),
+        el('span', { className: 'muted' }, [detail.genre, detail.year].filter(Boolean).map((part) => ` · ${part}`).join(''))),
+      chips.length ? el('div', { className: 'pills' }, chips) : null,
+      shots.length ? el('div', { className: 'shots' }, shots) : null,
+      state.control ? null : el('p', { className: 'muted' }, 'Read only. To start games, switch on "Allow control" on the MiSTer.'),
+      makers ? el('p', { className: 'makers' }, makers) : null,
+      el('div', { className: 'actions' }, play, versions, star, more))));
+  if (!play.disabled) play.focus();
+}
+
+async function choosePlaylist(detail) {
+  const { items } = await call('playlists');
+  const window_ = sheet('Add to playlist');
+  const add = (label, action) => button(label, async () => { await action(); window_.close(); toast('Added to the playlist.'); }, { className: 'entry' });
+  window_.body.append(
+    ...items.filter((list) => !list.builtIn).map((list) =>
+      add(`${list.name} (${list.count})`, () => call('setInPlaylist', list.id, detail.systemId, detail.gameId, true))),
+    button([icon('plus-lg'), ' New playlist with this game'], async () => {
+      if (await createPlaylist([{ systemId: detail.systemId, gameId: detail.gameId }])) { window_.close(); toast('Playlist created.'); }
+    }, { className: 'entry' }));
+}
+
+async function showAchievements(detail) {
+  const window_ = sheet(`Achievements: ${detail.title}`);
+  const load = async () => {
+    window_.body.replaceChildren(spinner('Asking RetroAchievements.'));
+    let answer;
+    try {
+      answer = await call('achievements', detail.systemId, detail.gameId);
+    } catch (error) {
+      window_.body.replaceChildren(failed(error.message, load));
+      return;
+    }
+    // The MiSTer asks RetroAchievements in the background.
+    if (answer.phase === 'searching') return void setTimeout(() => window_.dialog.isConnected && load(), 2000);
+    const words = { unsupported: 'RetroAchievements does not cover this game\'s system.', notFound: 'RetroAchievements does not know this game.', failed: 'RetroAchievements could not be asked.' };
+    if (answer.phase !== 'ready') return window_.body.replaceChildren(el('p', { className: 'muted' }, words[answer.phase] ?? answer.phase));
+    window_.body.replaceChildren(
+      el('p', {}, `${answer.earned ?? 0} of ${answer.total ?? 0} earned, ${answer.pointsEarned ?? 0} of ${answer.pointsTotal ?? 0} points`),
+      ...(answer.items ?? []).map(achievementRow));
+  };
+  load();
+}
+
+const versionName = (detail, versionId) => detail.versions?.find((version) => version.id === versionId)?.label;
+
+async function rename(detail, versionId) {
+  // With several versions the MiSTer wants to know which file is meant.
+  const several = detail.versions?.length > 1;
+  const which = { id: 'version', label: 'Version', value: versionId || detail.versions?.[0]?.id, options: (detail.versions ?? []).map((version) => [version.id, version.label || version.id]) };
+  const values = await form('Rename game', [...(several ? [which] : []), { id: 'name', label: 'New name', value: detail.title, type: 'text' }], 'Rename',
+    'This renames the file on the MiSTer.');
+  if (!values?.name.trim() || values.name.trim() === detail.title) return;
+  await call('renameGame', detail.systemId, detail.gameId, values.name.trim(), values.version);
+  dialog.close(); // the game has a new id now
+  toast('Renamed.');
+  state.refresh();
+}
+
+async function remove(detail, versionId) {
+  const what = versionId ? `the version "${versionName(detail, versionId) ?? versionId}" of ${detail.title}` : `${detail.title}${detail.versions?.length > 1 ? ` with all ${detail.versions.length} versions` : ''}`;
+  if (!(await confirm('Delete from the MiSTer?', `This deletes ${what} from the MiSTer's storage. It cannot be undone.`, 'Delete for good'))) return;
+  await call('deleteGame', detail.systemId, detail.gameId, versionId || undefined);
+  dialog.close();
+  toast('Deleted.');
+  state.refresh();
+}

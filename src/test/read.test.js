@@ -1,0 +1,35 @@
+// Reading tests: they change nothing, so they may run against a real MiSTer. Start them with mister-gui/tools/api-test.sh.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createClient, ApiError } from '../api/client.js';
+
+const url = process.env.MISTER_API_URL;
+const token = process.env.MISTER_API_TOKEN;
+const skip = url ? false : 'MISTER_API_URL is not set';
+const api = createClient({ url: url ?? 'http://invalid', token });
+
+test('status answers', { skip }, async () => {
+  assert.equal(typeof await api.status(), 'object');
+});
+
+test('systems answers', { skip }, async () => {
+  assert.equal(typeof await api.systems(), 'object');
+});
+
+test('games answers', { skip }, async () => {
+  assert.equal(typeof await api.games({ limit: 5 }), 'object');
+});
+
+test('profile answers, or says why not', { skip }, async () => {
+  const response = await fetch(new URL('/api/v1/profile', url), { headers: { Authorization: `Bearer ${token}` } });
+  if (response.status === 409 || response.status === 404) return; // a game is running, or no RetroAchievements
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(typeof body.account.signedIn, 'boolean');
+  assert.ok(['needsKey', 'loading', 'ready', 'failed'].includes(body.phase));
+});
+
+test('a wrong token is refused', { skip }, async () => {
+  const stranger = createClient({ url, token: 'WRONG000' });
+  await assert.rejects(stranger.systems(), (error) => error instanceof ApiError && [401, 403, 429].includes(error.status));
+});

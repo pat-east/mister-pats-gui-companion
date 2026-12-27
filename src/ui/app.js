@@ -1,0 +1,159 @@
+// The page: a start form, then the GUI's tabs, each filled from the API. All text from the MiSTer goes in as text, never as HTML.
+import { showArcade, showGames, showHome, showSystems } from './browse.js';
+import { showDisc } from './disc.js';
+import { act, call, closeDialogs, el, icon } from './dom.js';
+import { openGame } from './game.js';
+import { installKeys } from './keys.js';
+import { showFavorites, showPlaylists } from './playlists.js';
+import { checkProfile, showProfile } from './profile.js';
+import { showSettings } from './settings-view.js';
+import { state } from './state.js';
+import { view } from './views.js';
+
+const $ = (selector) => document.querySelector(selector);
+const dialog = $('#detail');
+
+// The order of the GUI's top bar.
+const TABS = [
+  ['profile', 'Profile', 'person-circle', showProfile], // drawn apart, far left
+  ['disc', 'Disc drive', 'disc', showDisc],
+  ['home', 'Home', 'house', showHome],
+  ['favorites', 'Favorites', 'star', showFavorites],
+  ['playlists', 'Playlists', 'bookmarks', showPlaylists],
+  ['systems', 'Systems', 'controller', showSystems],
+  ['arcade', 'Arcade', 'joystick', showArcade],
+  ['games', 'All games', 'grid-3x3-gap', showGames],
+  ['settings', 'Settings', 'gear', showSettings],
+];
+
+async function show(tab) {
+  closeDialogs();
+  state.tab = tab;
+  state.generation++; // a slower answer of the tab left behind must not overwrite this one
+  for (const button of $('#tabs').children) button.toggleAttribute('aria-current', button.dataset.tab === tab);
+  $('#profile-tab').toggleAttribute('aria-current', tab === 'profile');
+  view.replaceChildren();
+  view.removeFromList = null; // set by a list of one's own
+  view.scrollTop = 0;
+  await window.mister.drop(); // requests of the tab left behind that have not started yet
+  await TABS.find(([id]) => id === tab)[3]();
+}
+
+$('#profile-tab').addEventListener('click', () => show('profile'));
+$('#tabs').append(...TABS.slice(1).map(([id, label, name]) =>
+  el('button', { type: 'button', title: label, ariaLabel: label, 'data-tab': id, onclick: () => show(id) }, icon(name))));
+
+// ---- Status bar --------------------------------------------------------
+
+async function refreshStatus() {
+  if ($('#shell').hidden) return;
+  try {
+    const status = await call('status');
+    const playing = status.core.name && status.core.name !== 'MENU';
+    const menu = el('button', {
+      type: 'button',
+      disabled: !state.control,
+      onclick: act(async () => { await call('returnToMenu'); setTimeout(refreshStatus, 2000); }),
+    }, 'Back to menu');
+    $('#now-playing').replaceChildren(
+      ...(playing ? [icon('play-circle'), `${status.core.game || status.core.name} (${status.core.name})`, menu] : []));
+  } catch (error) {
+    $('#now-playing').replaceChildren(icon('exclamation-triangle'), error.message);
+  }
+}
+
+async function showDevice(host) {
+  const mister = await call('mister');
+  $('#device').replaceChildren(
+    ...(mister.storage ?? []).map((disk) => el('span', {}, `${disk.name} `,
+      el('meter', { min: 0, max: 1, value: disk.totalBytes ? 1 - disk.freeBytes / disk.totalBytes : 0 }))),
+    el('span', {}, host));
+}
+
+function clock() {
+  const now = new Date();
+  $('#time').textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('#date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+clock();
+setInterval(clock, 10000);
+
+// ---- Start -------------------------------------------------------------
+
+function showLogin(message = '') {
+  state.generation++;
+  clearInterval(state.timer);
+  window.mister.disconnect();
+  closeDialogs();
+  view.replaceChildren();
+  $('#shell').hidden = true;
+  $('#login').hidden = false;
+  showForm(message);
+}
+
+// The start form, in place of "Connecting…".
+function showForm(message = '') {
+  $('#splash').hidden = true;
+  $('#login-form').hidden = false;
+  $(message || $('#token').value ? '#token' : '#address').focus();
+  $('#login-error').textContent = message;
+}
+
+// Connects and opens the app. Returns what to tell the person when that did not work.
+async function connect(connection) {
+  const result = await window.mister.connect(connection);
+  if (!result.ok) return result.status === 401 ? 'Wrong token. It changes every time the API is switched on.' : result.message;
+  state.control = Boolean(result.data.info.control);
+  state.manage = Boolean(result.data.info.manageGames);
+  state.host = result.data.host;
+  $('#login').hidden = true;
+  $('#shell').hidden = false;
+  $('#profile-tab').hidden = true;
+  show('home').then(checkProfile); // after show(), which drops what was waiting
+  refreshStatus();
+  state.timer = setInterval(() => document.hidden || refreshStatus(), 5000);
+  showDevice(result.data.host).catch(() => {});
+  return '';
+}
+
+$('#login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = event.submitter ?? $('#login-form button');
+  button.disabled = true;
+  button.replaceChildren(el('span', { className: 'spinner' }), ' Connecting…');
+  $('#login-error').textContent = '';
+  const message = await connect({ address: $('#address').value, token: $('#token').value, remember: $('#remember').checked });
+  button.disabled = false;
+  button.textContent = 'Connect';
+  $('#login-error').textContent = message;
+});
+
+installKeys(() => TABS.map(([id]) => id).filter((id) => id !== 'profile' || !$('#profile-tab').hidden));
+
+Object.assign(state, {
+  openGame,
+  show,
+  refresh: () => show(state.tab),
+  signOut: showLogin,
+  afterLaunch: () => setTimeout(refreshStatus, 2000),
+});
+
+// A click on the darkened page around the game dialog closes it. The press has to start there too, so selecting text
+// and letting go outside does not.
+const outside = (event) => {
+  const box = dialog.getBoundingClientRect();
+  return event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+};
+let pressedOutside = false;
+dialog.addEventListener('mousedown', (event) => { pressedOutside = outside(event) && !dialog.querySelector(':popover-open'); });
+dialog.addEventListener('click', (event) => { if (pressedOutside && outside(event)) dialog.close(); });
+
+// With a remembered MiSTer the app goes straight in; the form shows only when that does not work.
+window.mister.loadConnection().then(async ({ address, token }) => {
+  $('#address').value = address;
+  $('#token').value = token;
+  if (!address || !token) return showForm();
+  $('#splash-text').textContent = `Connecting to ${address}…`;
+  const message = await connect({ address, token, remember: true });
+  if (message) showForm(message);
+});

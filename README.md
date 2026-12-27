@@ -1,0 +1,183 @@
+# MiSTer Pat's GUI Companion
+
+The desktop companion to [MiSTer Pat's GUI](https://github.com/pat-east/mister-pats-gui): your MiSTer's game library, settings and tools in a window on your computer, over your home network.
+
+## Why it exists
+
+MiSTer Pat's GUI is made for the TV and a controller. That is the right way to play, and an awkward way to do some other things: typing an API key letter by letter, building a playlist out of thousands of games, getting a file onto the card, reading through every setting of `MiSTer.ini`.
+
+The companion moves those jobs to where there is a keyboard, a mouse and your files. You can sit at the desk, sort out your library and start a game, which then runs on the MiSTer.
+
+- **A second screen, not a second system.** Nothing is installed on the MiSTer, and the app keeps no library of its own. What you change here is changed on the MiSTer.
+- **Familiar.** Tabs, settings, colors and keys follow the GUI, so there is little new to learn.
+- **Only the public API.** The app uses the GUI's HTTP API and nothing else: no SSH, no FTP, no access to the card. What the API does not offer, the app does not show.
+
+It is not an emulator and does not play or stream games. It does not provide games or BIOS files.
+
+## What it does
+
+- **Browse** all your games by system, arcade, favorites and playlists, with search, filters, box art, screenshots and game details.
+- **Start** games and discs on the MiSTer, and go back to its menu.
+- **Curate** favorites and playlists (pick an icon, add many games from a list of titles), set covers, rename and delete games.
+- **Add** games and BIOS files from your computer.
+- **Look after** the MiSTer: build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, update and reboot.
+- **See** your RetroAchievements profile and what your favorites have in common.
+
+This is an early version. It is developed and tried on macOS; Windows and Linux have not been tried.
+
+## Requirements
+
+- A MiSTer running MiSTer Pat's GUI 0.10.15 or later, with the HTTP API (an even last number is a release, an odd one a development version)
+- [Node.js](https://nodejs.org) 22.12 or later
+- Your computer and the MiSTer in the same network
+
+## Get started
+
+**On the MiSTer:** open **Settings → System → API** and switch **Enable API** on. The page shows the address and the access token.
+
+| Switch on the MiSTer | What the app can then do |
+| --- | --- |
+| Enable API | Browse, search, look at details and settings |
+| Allow control | Also start games and discs, change playlists and settings, set covers, run the library jobs, press controller buttons, update and reboot |
+| Allow managing games | Also install, rename and delete game files and BIOS files |
+
+**On your computer:**
+
+```sh
+git clone git@github.com:pat-east/mister-pats-gui-companion.git
+cd mister-pats-gui-companion/src
+npm install
+npm start
+```
+
+Enter the MiSTer's IP address and the token. The port is 8080 unless you changed it; then enter `address:port`. Spaces and upper or lower case in the token do not matter.
+
+With **Remember this MiSTer** ticked, the next start connects on its own. The start page only shows when that does not work, or after **Disconnect**.
+
+The token is new every time the API is switched on, so enter it again after that.
+
+## What is in it
+
+The top bar is the GUI's.
+
+| Tab | Shows |
+| --- | --- |
+| Profile (far left, your user name) | RetroAchievements points and rank. On the left the latest achievements and the recently played games, on the right the achievements of the chosen one. The full list of a game shows where the API gives it (the game is found in your library by its title); otherwise the ones you earned lately. Only while RetroAchievements is on and an account is signed in. Needs a GUI that has `/profile`. |
+| Disc drive | The disc in the drive, start it, back it up to a USB drive |
+| Home | Search, Recently played (one row, sideways), all Favorites below |
+| Favorites | All favorites |
+| Playlists | Your lists: create, rename, change the icon, delete, add games from a list of titles |
+| Systems | The systems and their games, add a game |
+| Arcade | The arcade games |
+| All games | Every game, with search, filters, sorting and a random game |
+| Settings | The GUI's categories and rows (see below) |
+
+Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, achievements, set a cover, rename and delete. While a game runs, the bar at the bottom shows it, with **Back to menu**; it also shows how full the drives are.
+
+Every list has a search field that looks inside that list. Dialogs close with **Esc** or a click outside.
+
+### Settings
+
+Laid out as in the GUI: categories, rows, and what the focused row does.
+
+| Category | What the app can do there |
+| --- | --- |
+| Library | Build the game list, prepare box art, games without box art, add a game, statistics, organize game versions |
+| Game data | Download game info, TheGamesDB and ScreenScraper.fr logins and options, video previews |
+| RetroAchievements | On and off, hardcore mode, account and Web API key |
+| Controllers | Press keys and buttons on the MiSTer, face-button labels, confirm button |
+| Interface | Which consoles and tabs are shown, start tab, color theme, dark mode, game view and the other look options |
+| Accessibility | Font, font and hint size, high contrast |
+| Updates | Check for and install a newer GUI |
+| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, reboot, settings backup and restore, help, picture cache, disconnect |
+
+Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting, rebooting and overwriting ask first.
+
+The keyboard works as in the GUI:
+
+| Keyboard | Controller | Does in the app |
+| --- | --- | --- |
+| Arrows | D-pad | Move, also inside dialogs and menus |
+| A or Space | A | Confirm. On a game it opens its page with **Play** selected, so a second press starts it |
+| B or Esc | B | Close, one page back, else Home |
+| Return | Start | Confirm |
+| X (hold) | X | Make the game a favorite or not; in a list of your own, take it out |
+| X | X | Disc: check the disc again. All games: the filters |
+| Y or Z | Y | Profile: refresh |
+| Shift alone | Select | Open the game. Disc: go to the backup |
+| Shift + Return | Start + Select | Return to the MiSTer menu (asks first) |
+| Ctrl + Left / Right | L1 / R1 | Previous / next tab |
+| 1–9 or F1–F9 | | The n-th tab of the top bar |
+| S | | Search, where there is a search field |
+
+On macOS, Ctrl + arrows switch desktops by default and the system takes them before the app. F1–F9 need the **fn** key unless they are set as function keys.
+
+## Caching
+
+- **Covers, screenshots and playlist icons** are stored on your computer (in the app's data folder, `art-cache`, at most 500 MB) and shown from there. After a week a picture is fetched again; if the MiSTer does not answer, the stored one is shown. **Settings → System → Picture cache** deletes them.
+- **RetroAchievements pictures** (avatar, game pictures, badges) come straight from `media.retroachievements.org`, without the MiSTer's token. They are stored the same way, the avatar for a day and the others for 90 days.
+- **Lists and details** are kept in memory for one minute. Any change made in the app empties that memory. A change made on the MiSTer itself can take a minute to show.
+- The status bar, the disc drive, running jobs and the profile are always asked anew.
+
+## Security
+
+- The API is plain HTTP, so the token crosses your network unencrypted. Use it at home only, and do not forward the MiSTer's port to the internet.
+- With **Remember this MiSTer**, the address is saved in the app's data folder and the token encrypted with the system's key store. Without a key store the token is not saved.
+- The page itself cannot reach the network; only the Electron main process talks to the MiSTer and, for achievement pictures, to RetroAchievements. Files are chosen in the system's own dialogs.
+- Account passwords and keys you enter are sent to the MiSTer and not kept by the app. A settings backup saved **with** keys contains them in readable form.
+
+## When something does not work
+
+| You see | Why, and what to do |
+| --- | --- |
+| The MiSTer does not answer | Check the address, and that the API is on (Settings → System → API). |
+| Wrong token | Type the token shown on the MiSTer. Five wrong tries within a minute lock your computer out for 5 minutes. |
+| A button is greyed out | Switch **Allow control** (or **Allow managing games**) on, then connect again. |
+| The GUI did not answer in time | Some things, such as the disc drive, the profile and most settings, need the menu GUI on screen. Go back to the menu and try again. |
+| A list takes long | The MiSTer is a small computer. The app shows how long it has been waiting. |
+
+## Development
+
+| Path | What |
+| --- | --- |
+| `src/index.js` | Electron main process: window, connection, all HTTP calls, pictures (`art://`) |
+| `src/preload.cjs` | The few functions the page may call |
+| `src/api/client.js` | API client, also used by the tests |
+| `src/api/queue.js` | Keeps the number of requests to the MiSTer small |
+| `src/api/art-cache.js`, `read-cache.js` | The two caches |
+| `src/api/ra-pictures.js` | Fetching pictures from RetroAchievements |
+| `src/api/transfers.js` | Sending covers, games and BIOS files |
+| `src/ui/` | The page: plain HTML, CSS and JavaScript, no build step |
+| `src/assets/systems/` | System pictures from the GUI |
+| `src/test/` | Tests (`node --test`) |
+
+The API is described in [openapi.yaml](https://github.com/pat-east/mister-pats-gui/blob/main/docs/openapi.yaml).
+
+The service on the MiSTer takes only 4 connections. The app therefore sends one data request and two picture requests at a time, next to the status check. It reads favorites through `GET /games?favorite=true`, which is much faster than the favorites playlist.
+
+### Tests
+
+```sh
+cd src
+npm test
+```
+
+Without a MiSTer this runs the offline tests. To also run the reading tests against your MiSTer:
+
+```sh
+MISTER_API_URL=http://192.168.1.20:8080 MISTER_API_TOKEN=<token> npm test
+```
+
+They change nothing. One of them sends a wrong token on purpose, which counts towards the lockout.
+
+The script `tools/api-test.sh` in the GUI's repository runs the same tests against an API service on your computer. It looks for this project next to it, in a folder named `mister-pats-companion`.
+
+## License and credits
+
+The app's code is MIT licensed (see `src/package.json`). It includes work by others:
+
+- System pictures: [retro-game-console-icons](https://github.com/KyleBing/retro-game-console-icons) by KyleBing, **GPL-3.0** ([NOTICE](NOTICE), [license](src/assets/systems/LICENSE))
+- Icons: [Bootstrap Icons](https://icons.getbootstrap.com), MIT
+- Font: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), SIL Open Font License 1.1
+
+The system pictures show hardware and wordmarks of their owners. This project is not affiliated with them.

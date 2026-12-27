@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output and packages
+dist/
+out/
+release/
+*.tgz
+
+# Logs, test and tool output
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# Secrets: the MiSTer's address and token never belong in the repository
+.env
+.env.*
+!.env.example
+connection.json
+
+# Editors and local tool settings
+.idea/
+.claude/settings.local.json
+*.swp
+
+# Operating systems
+.DS_Store
+Thumbs.db
