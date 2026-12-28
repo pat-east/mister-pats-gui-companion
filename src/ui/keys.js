@@ -108,7 +108,7 @@ export function installKeys(tabs) {
 
   function select() {
     if (document.activeElement?.game) return state.openGame(document.activeElement.game);
-    if (state.tab === 'disc') view.querySelector('.panel + .panel select, .panel + .panel button')?.focus();
+    if (state.tab === 'disc') view.querySelector('.panel select, .panel button')?.focus();
   }
 
   document.addEventListener('keydown', (event) => {
@@ -165,7 +165,11 @@ export function installKeys(tabs) {
       clearTimeout(hold);
       holding = false;
       if (state.tab === 'disc') state.show('disc'); // check the disc again
-      else if (state.tab === 'games') view.querySelector('.toolbar select')?.focus(); // the filters
+      else if (state.tab === 'games') { // the filters
+        const toggle = view.querySelector('.filters-toggle');
+        if (toggle?.ariaExpanded === 'false') toggle.click();
+        view.querySelector('.filters select:enabled')?.focus();
+      }
     }
     if (event.key === 'Shift' && shiftAlone && !topDialog() && !document.querySelector('#shell').hidden) select();
     shiftAlone = false;

@@ -1,5 +1,5 @@
 // The disc drive: what is in it, start it, and back it up to a USB drive.
-import { button, bytes, call, confirm, el, facts, skeletonPanels, spinner, toast } from './dom.js';
+import { button, bytes, call, confirm, el, facts, icon, skeletonPanels, spinner, toast } from './dom.js';
 import { progress } from './jobs.js';
 import { state } from './state.js';
 import { view, loadPage, pageHead } from './views.js';
@@ -14,20 +14,45 @@ export const showDisc = () => loadPage({
   render: renderDisc,
 });
 
+const CONSOLES = { playStation: 'Sony PlayStation', saturn: 'Sega Saturn' };
+const BLOCKERS = { coreMissing: 'The core for this console is not installed on the MiSTer.', packageMissing: 'A package this console needs is not installed on the MiSTer.' };
+// Pages without a readable disc say why, and what to do next.
+const NOTICES = {
+  noDrive: ['No disc drive', 'Connect an optical drive to the MiSTer.'],
+  noDisc: ['No disc', 'Insert a PlayStation or Saturn disc.'],
+  checking: ['Reading the disc', 'This takes a moment. Check again shortly.'],
+  unsupported: ['Disc not supported', 'PlayStation and Saturn discs can be started.'],
+  unreadable: ['Disc cannot be read', 'Clean the disc and insert it again.'],
+};
+
+// Laid out like the GUI's Disc tab: the artwork on the left, title, facts and the one action on the right.
 function renderDisc(disc) {
-  const media = { noDrive: 'No drive', noDisc: 'No disc', checking: 'Checking', readable: 'Ready', unsupported: 'Not supported', unreadable: 'Unreadable' };
+  const again = el('button', { type: 'button', onclick: () => state.show('disc') }, icon('arrow-clockwise'), ' Check again');
+  if (disc.media !== 'readable') {
+    const [title, hint] = NOTICES[disc.media] ?? [disc.media, ''];
+    view.replaceChildren(pageHead('Disc').head,
+      el('div', { className: 'disc-notice' }, icon('disc'), el('h2', {}, title), el('p', { className: 'muted' }, hint), again));
+    return;
+  }
   const start = el('button', {
     type: 'button',
-    className: 'primary',
+    className: 'primary disc-start',
     disabled: !state.control || !disc.canStart,
     onclick: () => call('startDisc').then(() => toast('Starting the disc')).catch((error) => toast(error.message)),
-  }, 'Start disc');
+  }, 'Start game');
   const backup = panel('Back up the disc', spinner('Asking the MiSTer.'));
-  view.replaceChildren(pageHead('Disc drive').head, el('div', { className: 'panels' }, panel(disc.title || media[disc.media],
-    facts([['State', media[disc.media]], ['Drive', disc.model], ['Console', disc.console === 'unknown' ? '' : disc.console], ['ID', disc.identifier], ['Region', disc.region]]),
-    el('div', { className: 'actions' }, start,
-      el('button', { type: 'button', onclick: () => state.show('disc') }, 'Refresh'))), backup));
+  view.replaceChildren(pageHead('Disc').head,
+    el('div', { className: 'disc-page' },
+      el('div', { className: 'disc-art' }, icon('disc')),
+      el('div', { className: 'disc-facts' },
+        el('h2', {}, disc.title || 'Unknown disc'),
+        facts([['System', CONSOLES[disc.console]], ['Region', disc.region], ['Disc ID', disc.identifier], ['Drive', disc.model]]),
+        BLOCKERS[disc.blocker] ? el('p', { className: 'warn' }, BLOCKERS[disc.blocker]) : null,
+        start,
+        el('div', { className: 'actions' }, again))),
+    backup);
   watchBackup(backup);
+  if (!start.disabled) start.focus();
 }
 
 const FAILURES = { exists: 'This disc is already backed up.', noSpace: 'The drive is full.', unreadable: 'The disc could not be read.', write: 'Writing failed.', drive: 'The drive stopped answering.' };

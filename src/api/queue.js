@@ -12,9 +12,11 @@ export function createQueue(lanes) {
   };
 
   return {
-    run(task, { droppable = false } = {}) {
+    // A background task starts only when nothing else is waiting.
+    run(task, { droppable = false, background = false } = {}) {
       return new Promise((resolve, reject) => {
-        waiting.push({ task, resolve, reject, droppable });
+        const behind = background ? -1 : waiting.findIndex((entry) => entry.background);
+        waiting.splice(behind < 0 ? waiting.length : behind, 0, { task, resolve, reject, droppable, background });
         pump();
       });
     },

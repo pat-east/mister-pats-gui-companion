@@ -22,3 +22,11 @@ test('drop forgets the waiting reads, not the running task or a write', async ()
   await assert.rejects(read, (error) => error.dropped === true);
   assert.deepEqual(await Promise.all([running, write]), ['running', 'write']);
 });
+
+test('background tasks wait behind everything else', async () => {
+  const queue = createQueue(1);
+  const order = [];
+  const run = (name, options) => queue.run(async () => order.push(name), options);
+  await Promise.all([run('first'), run('background', { background: true }), run('click')]);
+  assert.deepEqual(order, ['first', 'click', 'background']);
+});

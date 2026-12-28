@@ -3,6 +3,7 @@ import { button, call, el, failed, icon, skeletonGrid, skeletonTiles, spinner, t
 import { state } from './state.js';
 import { PAGE, view, gameList, gameTile, gamesOfList, loadPage, pageHead, pagedGrid, searchPage, systemTile } from './views.js';
 import { openInstall } from './tools.js';
+import { FILTERS, watchFilters } from './filters.js';
 
 const findEverywhere = (q, offset) => call('games', { q, offset, limit: PAGE });
 
@@ -88,38 +89,39 @@ function renderArcade({ items }) {
 
 // ---- All games, with the GUI's filters ---------------------------------
 
-const FILTERS = [['genre', 'Genre'], ['players', 'Players'], ['decade', 'Decade'], ['developer', 'Developer'], ['publisher', 'Publisher'], ['rating', 'Rating']];
 const chosen = {}; // kept while the app runs, so coming back shows the same list
 let sort = '';
+let filtersOpen = false;
 
 export function showGames() {
   const filtered = () => Object.fromEntries(Object.entries(chosen).filter(([, value]) => value));
   const query = (extra) => ({ ...filtered(), sort: sort || undefined, ...extra });
 
   const selects = FILTERS.map(([field, label]) => {
-    const select = el('select', { ariaLabel: label }, el('option', { value: '' }, label));
-    if (chosen[field]) select.append(el('option', { value: chosen[field] }, chosen[field]));
-    select.value = chosen[field] ?? '';
-    // The values are read the first time the list is opened.
-    let loaded = false;
-    const fill = async () => {
-      if (loaded) return;
-      loaded = true;
-      try {
-        const { items } = await call('filterValues', field);
-        const current = select.value;
-        select.replaceChildren(el('option', { value: '' }, label), ...items.map(({ value, games }) => el('option', { value }, `${value} (${games})`)));
-        select.value = current;
-      } catch (error) {
-        loaded = false;
-        toast(error.message);
-      }
-    };
-    select.addEventListener('focus', fill);
-    select.addEventListener('mousedown', fill);
+    const select = el('select', { ariaLabel: label });
     select.addEventListener('change', () => { chosen[field] = select.value; showGames(); });
     return select;
   });
+  const status = el('span', { className: 'filter-status muted', role: 'status' });
+
+  // A filter without values yet says so and cannot be opened.
+  const paintFilters = ({ values, missing, total, error }) => {
+    FILTERS.forEach(([field, label], index) => {
+      const select = selects[index];
+      const items = values[field];
+      const waiting = !items && !error;
+      const options = [['', waiting ? `${label}: loading…` : label],
+        ...(items ?? []).map(({ value, games }) => [value, `${value} (${games})`])];
+      if (chosen[field] && !options.some(([value]) => value === chosen[field])) options.push([chosen[field], chosen[field]]);
+      const same = select.options.length === options.length && options.every(([value, text], i) => select.options[i].value === value && select.options[i].text === text);
+      if (!same) select.replaceChildren(...options.map(([value, text]) => el('option', { value }, text)));
+      select.value = chosen[field] ?? '';
+      select.disabled = waiting;
+    });
+    if (error && missing) status.replaceChildren(`Filters could not be loaded: ${error} `, button('Try again', () => watchFilters(paintFilters)));
+    else if (missing) status.replaceChildren(el('span', { className: 'spinner' }), ` Loading filters, ${total - missing} of ${total} ready`);
+    else status.replaceChildren();
+  };
 
   const order = el('select', { ariaLabel: 'Sort by' }, [['', 'By name'], ['year', 'By year'], ['rating', 'By rating']].map(([value, label]) => el('option', { value }, label)));
   order.value = sort;
@@ -132,10 +134,24 @@ export function showGames() {
     onclick: () => { for (const key of Object.keys(chosen)) delete chosen[key]; showGames(); },
   }, 'Clear filters');
 
+  // Six filters take room: they unfold on demand, the button says how many are set.
+  const active = Object.keys(filtered()).length;
+  const panel = el('div', { id: 'filters', className: 'toolbar filters', hidden: !filtersOpen }, selects);
+  const toggle = el('button', { type: 'button', className: 'filters-toggle', onclick: () => showFilters(panel.hidden) });
+  const showFilters = (open) => {
+    filtersOpen = open;
+    panel.hidden = !open;
+    toggle.ariaExpanded = String(open);
+    toggle.replaceChildren(icon('funnel'), active ? ` Filters (${active}) ` : ' Filters ', icon(open ? 'chevron-up' : 'chevron-down'));
+  };
+  showFilters(filtersOpen);
+
   gameList({
     title: 'All games',
-    top: el('div', { className: 'toolbar' }, selects, order, clear, random),
+    beside: toggle,
+    top: el('div', {}, panel, el('div', { className: 'toolbar' }, order, clear, random, status)),
     list: (offset) => call('games', query({ offset, limit: PAGE })),
     find: (q, offset) => call('games', query({ q, offset, limit: PAGE })),
   });
+  watchFilters(paintFilters); // after the list, which is asked for first
 }

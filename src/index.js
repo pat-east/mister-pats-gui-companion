@@ -105,7 +105,7 @@ ipcMain.handle('api', async (_event, name, args) => {
   const client = api;
   const task = () => client[name](...args);
   try {
-    const ask = () => (name === 'status' ? task() : data.run(task, { droppable: DROPPABLE.has(name) }));
+    const ask = () => (name === 'status' ? task() : data.run(task, { droppable: DROPPABLE.has(name), background: name === 'filterValues' }));
     if (name === 'startJob') art.retryMissing();
     return { ok: true, data: await reads.run(name, args, ask) };
   } catch (error) {

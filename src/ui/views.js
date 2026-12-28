@@ -141,7 +141,7 @@ export function pageHead(title, search, back) {
 
 // Title, a search field, and either the list itself (`content`) or what the search found.
 // `find(q, offset)` returns a GamePage.
-export function searchPage({ title, content, find, placeholder = 'Search all games', back, top }) {
+export function searchPage({ title, content, find, placeholder = 'Search all games', back, top, beside }) {
   const results = el('div');
   let delay;
   let total = ''; // the list's own number, shown again when the search is cleared
@@ -169,7 +169,8 @@ export function searchPage({ title, content, find, placeholder = 'Search all gam
       }, 300);
     },
   });
-  const { head, count } = pageHead(title, input, back);
+  // `beside` stands to the right of the search field.
+  const { head, count } = pageHead(title, beside ? el('div', { className: 'search-box' }, input, beside) : input, back);
   view.replaceChildren(head, ...(top ? [top] : []), results, content);
   return (text) => { total = text; paint(); };
 }
