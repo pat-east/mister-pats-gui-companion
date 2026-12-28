@@ -2,7 +2,7 @@
 import { achievementRow, act, bone, button, call, confirm, el, failed, form, icon, sheet, spinner, toast, unwrap } from './dom.js';
 import { createPlaylist } from './playlists.js';
 import { state } from './state.js';
-import { cover } from './views.js';
+import { cover, favoriteChanged } from './views.js';
 
 const dialog = document.querySelector('#detail');
 
@@ -85,6 +85,7 @@ function render(detail) {
     await call('setInPlaylist', 'favorites', systemId, gameId, !favorite);
     favorite = !favorite;
     paintStar();
+    await favoriteChanged(detail, favorite);
   }));
 
   const manage = state.manage ? {} : { disabled: true, title: 'Needs "Allow managing games" on the MiSTer' };
@@ -119,19 +120,25 @@ function render(detail) {
   const chips = [chip('person-fill', detail.players, 'Players'), chip('star-fill', Number.isNaN(rating) ? '' : rating.toFixed(1), 'Rating', 'warm')].filter(Boolean);
   const makers = [detail.developer && `Developer ${detail.developer}`, (detail.publisher ?? detail.manufacturer) && `Publisher ${detail.publisher ?? detail.manufacturer}`].filter(Boolean).join(' · ');
 
+  // The description is cut off with an ellipsis; "Read more" appears only when something is missing.
+  const overview = detail.overview ? el('p', { className: 'overview' }, detail.overview) : null;
+  const readMore = overview && button('Read more …',
+    () => sheet(detail.title, el('p', { className: 'full-text' }, detail.overview)), { className: 'read-more', hidden: true });
+
   dialog.replaceChildren(closeButton(), el('div', { className: 'detail' },
     el('div', { className: 'detail-picture' },
       cover({ ...detail, favorite: false }, 'detail'),
-      detail.overview ? el('p', { className: 'overview' }, detail.overview) : null),
+      overview, readMore),
     el('div', { className: 'detail-facts' },
       el('h1', {}, detail.title),
       el('div', { className: 'subline' }, el('span', {}, detail.system?.name ?? detail.systemName ?? ''),
         el('span', { className: 'muted' }, [detail.genre, detail.year].filter(Boolean).map((part) => ` · ${part}`).join(''))),
       chips.length ? el('div', { className: 'pills' }, chips) : null,
-      shots.length ? el('div', { className: 'shots' }, shots) : null,
       state.control ? null : el('p', { className: 'muted' }, 'Read only. To start games, switch on "Allow control" on the MiSTer.'),
       makers ? el('p', { className: 'makers' }, makers) : null,
-      el('div', { className: 'actions' }, play, versions, star, more))));
+      el('div', { className: 'actions' }, play, versions, star, more),
+      shots.length ? el('div', { className: 'shots' }, shots) : null)));
+  if (overview) readMore.hidden = overview.scrollHeight <= overview.clientHeight;
   if (!play.disabled) play.focus();
 }
 

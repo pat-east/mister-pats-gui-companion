@@ -29,7 +29,8 @@ function row(title, playlistId) {
 function favorites() {
   const count = el('span', { className: 'muted' });
   return el('section', {}, el('div', { className: 'row-head' }, el('h2', {}, 'Favorites'), count),
-    pagedGrid((offset) => gamesOfList('favorites', { offset, limit: PAGE }), (page) => { count.textContent = String(page.total); }));
+    pagedGrid((offset, limit = PAGE) => gamesOfList('favorites', { offset, limit }),
+      (page) => { count.textContent = String(page.total); }, { favorites: true }));
 }
 
 export function showHome() {

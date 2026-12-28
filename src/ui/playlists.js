@@ -53,7 +53,8 @@ function showPlaylist(list) {
         await call('deletePlaylist', list.id);
         state.show('playlists');
       }, { className: 'danger', ...needsControl() })) : null,
-    list: (offset) => gamesOfList(list.id, { offset, limit: PAGE }),
+    list: (offset, limit = PAGE) => gamesOfList(list.id, { offset, limit }),
+    favorites: list.id === 'favorites',
     find: list.id === 'favorites' ? (q, offset) => call('games', { favorite: true, q, offset, limit: PAGE }) : findInPlaylist(list.id),
   });
 }

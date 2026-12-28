@@ -1,7 +1,7 @@
 // The GUI's keyboard layout (A, B, X, Y, Select, Start and the shoulder buttons as keys), and moving with the arrows.
 import { act, call, confirm, toast } from './dom.js';
 import { state } from './state.js';
-import { view } from './views.js';
+import { favoriteChanged, view } from './views.js';
 
 const HOLD_MS = 600;
 const topDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -83,8 +83,7 @@ const holdX = act(async (tile) => {
   if (view.removeFromList) return view.removeFromList(game, tile);
   const favorite = !game.favorite;
   await call('setInPlaylist', 'favorites', game.systemId, game.gameId, favorite);
-  game.favorite = favorite;
-  tile.markFavorite(favorite);
+  await favoriteChanged(game, favorite);
   toast(favorite ? `${game.title} is a favorite now.` : `${game.title} is no favorite any more.`);
 });
 

@@ -27,3 +27,7 @@ connection.json
 # Operating systems
 .DS_Store
 Thumbs.db
+
+# Local instructions for coding assistants
+AGENTS.md
+CLAUDE.md

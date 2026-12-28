@@ -20,6 +20,16 @@ test('games answers', { skip }, async () => {
   assert.equal(typeof await api.games({ limit: 5 }), 'object');
 });
 
+test('a single game carries its description, lists do not', { skip }, async () => {
+  const { items } = await api.games({ limit: 25 });
+  for (const item of items) {
+    assert.ok(!('overview' in item));
+    const detail = await api.game(item.systemId, item.gameId);
+    // Absent without a stored text, never an empty string.
+    if ('overview' in detail) assert.ok(typeof detail.overview === 'string' && detail.overview.length > 0);
+  }
+});
+
 test('profile answers, or says why not', { skip }, async () => {
   const response = await fetch(new URL('/api/v1/profile', url), { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 409 || response.status === 404) return; // a game is running, or no RetroAchievements

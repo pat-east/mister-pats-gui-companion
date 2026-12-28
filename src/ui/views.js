@@ -67,8 +67,21 @@ export async function gamesOfList(playlistId, query) {
   return (await call('playlist', playlistId, query)).games;
 }
 
-// A grid that loads the next page when its end comes into view. `load(offset)` returns a GamePage.
-export function pagedGrid(load, onTotal) {
+const sameGame = (a, b) => a.systemId === b.systemId && a.gameId === b.gameId;
+
+// A favorite was set or removed: stars on screen follow, and lists of the favorites are read again.
+export async function favoriteChanged(game, on) {
+  for (const node of view.querySelectorAll('.tile')) {
+    if (!node.game || !sameGame(node.game, game)) continue;
+    node.game.favorite = on;
+    node.markFavorite(on);
+  }
+  await Promise.all([...view.querySelectorAll('.favorite-list')].map((list) => list.reload()));
+}
+
+// A grid that loads the next page when its end comes into view. `load(offset, limit)` returns a GamePage.
+// With `favorites` it is a list of the favorites and follows their changes.
+export function pagedGrid(load, onTotal, { favorites = false } = {}) {
   const grid = el('div', { className: 'grid' });
   const status = el('div');
   const more = el('button', { className: 'more', type: 'button', hidden: true }, 'Load more');
@@ -99,6 +112,21 @@ export function pagedGrid(load, onTotal) {
     }
   };
   more.addEventListener('click', next);
+  if (favorites) {
+    wrap.className = 'favorite-list';
+    wrap.reload = async () => {
+      const page = await load(0, Math.min(200, Math.max(offset, PAGE)));
+      const before = [...grid.querySelectorAll('.tile')];
+      const focused = before.indexOf(document.activeElement);
+      // Tiles that stay are kept, so their pictures do not load again and a closing dialog can give the focus back.
+      const tiles = page.items.map((game) => before.find((node) => node.game && sameGame(node.game, game)) ?? gameTile(game));
+      grid.replaceChildren(...(tiles.length ? tiles : [el('p', { className: 'muted' }, 'No games here.')]));
+      if (focused >= 0) (tiles.includes(before[focused]) ? before[focused] : tiles[Math.min(focused, tiles.length - 1)])?.focus();
+      offset = tiles.length;
+      more.hidden = offset >= page.total || offset === 0;
+      onTotal?.(page);
+    };
+  }
   new IntersectionObserver(([entry]) => entry.isIntersecting && !more.hidden && offset > 0 && next(), { rootMargin: '400px' }).observe(more);
   next();
   return wrap;
@@ -147,8 +175,8 @@ export function searchPage({ title, content, find, placeholder = 'Search all gam
 }
 
 // A page that lists games, with a search inside that list.
-export function gameList({ list, ...page }) {
+export function gameList({ list, favorites, ...page }) {
   const content = el('div');
   const setTotal = searchPage({ ...page, content });
-  content.append(pagedGrid(list, (result) => setTotal(`${result.total}${result.more ? '+' : ''} ${result.total === 1 ? 'game' : 'games'}`)));
+  content.append(pagedGrid(list, (result) => setTotal(`${result.total}${result.more ? '+' : ''} ${result.total === 1 ? 'game' : 'games'}`), { favorites }));
 }
