@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createArtCache } from './api/art-cache.js';
 import { createClient } from './api/client.js';
-import { isSupported, MINIMUM_GUI_VERSION } from './api/version.js';
+import { API_VERSION, speaksOurApi } from './api/version.js';
+import { features } from './api/features.js';
 import { createQueue } from './api/queue.js';
 import { fetchPicture, pictureAddress } from './api/ra-pictures.js';
 import { createReadCache } from './api/read-cache.js';
@@ -17,7 +18,7 @@ const DEFAULT_PORT = 8080;
 const ALLOWED = new Set(Object.keys(createClient({ url: 'http://localhost' })).filter((name) => name !== 'raw'));
 // Reads that only fill the page that asked for them.
 const DROPPABLE = new Set(['games', 'systemGames', 'game', 'gameByUid', 'playlist', 'playlists', 'systems', 'disc', 'gui', 'bios',
-  'guiSettings', 'guiUpdate', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues', 'profile']);
+  'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues']);
 
 let api = null;
 let source = ''; // the MiSTer's address: pictures of two MiSTers are kept apart
@@ -54,11 +55,17 @@ function baseUrl(address) {
   return url.origin;
 }
 
+// Problems the service words for assistants and programmers, said here for the person at the screen.
+const PLAIN = {
+  gui_not_showing: 'A game is running on your MiSTer. This works while it shows its menu.',
+  gui_busy: 'Your MiSTer is busy. Try again in a moment.',
+};
+
 function failure(error) {
   if (error.dropped) return { ok: false, dropped: true, message: 'Cancelled.' };
   if (error.name === 'TimeoutError') return { ok: false, status: 0, message: 'The MiSTer took too long to answer.' };
   if (error.status) {
-    return { ok: false, status: error.status, code: error.body?.code, message: [error.body?.title ?? error.message, error.body?.detail].filter(Boolean).join('. '), versions: error.body?.versions };
+    return { ok: false, status: error.status, code: error.body?.code, message: PLAIN[error.body?.code] ?? [error.body?.title ?? error.message, error.body?.detail].filter(Boolean).join('. '), versions: error.body?.versions };
   }
   return { ok: false, status: 0, message: 'The MiSTer does not answer. Check the address and that the API is switched on.' };
 }
@@ -71,17 +78,20 @@ ipcMain.handle('connection:open', async (_event, { address, token, remember }) =
     // A short wait to find the MiSTer, a long one afterwards: some lists take it many seconds.
     const probe = createClient({ url, token: token.trim(), timeoutMs: 8000 });
     const info = await probe.info(); // needs no token: is it a MiSTer at all?
-    if (!isSupported(info.version)) {
-      return { ok: false, message: `This app needs MiSTer Pat's GUI ${MINIMUM_GUI_VERSION} or newer. The MiSTer runs ${info.version ?? 'an unknown version'}.` };
-    }
-    await probe.status(); // needs the token
+    // Never a reason to stay outside: the GUI's update has to be within reach whatever the versions are.
+    const warning = speaksOurApi(info) ? ''
+      : `This MiSTer offers API version ${info.apiVersion ?? 'unknown'}, this app speaks version ${API_VERSION}. Some things may not work.`;
+    // Needs the token. Only a refused token keeps the app out; anything else shows up where it is used.
+    await probe.status().catch((error) => { if (!error.status || error.status === 401) throw error; });
+    // Without the contract nothing newer is offered.
+    const offered = features(await probe.contract().catch(() => ''));
     api = createClient({ url, token: token.trim(), timeoutMs: 45000 });
     source = url;
     reads.clear();
     art.retryMissing();
     if (remember) await saveConnection(address.trim(), token.trim());
     else await rm(connectionFile(), { force: true });
-    return { ok: true, data: { info, host: new URL(url).host } };
+    return { ok: true, data: { info, host: new URL(url).host, features: offered, warning } };
   } catch (error) {
     if (error.code === 'ERR_INVALID_URL') return { ok: false, message: 'That is not an address.' };
     return failure(error);

@@ -14,13 +14,36 @@ function paintTab(account) {
   lead.setAttribute('aria-label', 'Profile');
 }
 
-// Right after connecting: is there a profile to show? While a game runs the MiSTer cannot say, so the tab stays.
-export async function checkProfile() {
+// The place is taken at once: the answer can wait behind what the first page asks for.
+function paintLoading() {
+  lead.hidden = false;
+  lead.replaceChildren(el('span', { className: 'avatar' }, el('span', { className: 'spinner' })), el('span', { className: 'muted' }, 'Loading profile…'));
+  lead.setAttribute('aria-label', 'Profile, loading');
+}
+
+// The last known account, so the tab is there at once on the next start.
+const remembered = () => `account:${state.host}`;
+function lastAccount() {
   try {
-    paintTab((await call('profile')).account);
+    return JSON.parse(localStorage.getItem(remembered()));
+  } catch {
+    return null;
+  }
+}
+
+// Right after connecting: is there a profile to show? While a game runs the MiSTer cannot say, so the tab stays.
+// The request is never dropped when the user moves on: nothing would ask again.
+export async function checkProfile() {
+  const last = lastAccount();
+  if (last) paintTab(last);
+  else paintLoading();
+  try {
+    const { account } = await call('profile');
+    if (account) localStorage.setItem(remembered(), JSON.stringify(account));
+    paintTab(account);
   } catch (error) {
     if (error.status === 404) lead.hidden = true; // an older GUI without this route
-    else if (!error.dropped) paintTab();
+    else if (!last) paintTab();
   }
 }
 
@@ -30,18 +53,29 @@ let full = new Map(); // full achievement lists asked for during this visit
 
 const keyOf = (game) => `${game.title}|${game.console}`;
 
-// The whole list of a game, when the library has the game and the MiSTer can ask for it; otherwise null.
+// Why the whole list of a game is not there: [headline, what it means].
+const NO_LIST = {
+  noGame: ['Not in your library', 'The full list shows for games that are on your MiSTer.'],
+  unsupported: ['No list for this game', 'Your MiSTer offers no achievement list for it.'],
+  notFound: ['Game not recognized', 'RetroAchievements does not know your copy of this game.'],
+  failed: ['List not loaded', 'RetroAchievements did not answer. Open the game again to retry.'],
+};
+
+const notice = (title, hint, ...actions) => el('div', { className: 'no-list' }, icon('info-circle'),
+  el('div', {}, el('strong', {}, title), el('div', { className: 'muted' }, hint), ...actions));
+
+// The whole list of a game as { answer }, or { reason } why there is none.
 async function achievementsOf(entry, wanted) {
   const { items } = await call('games', { q: words(entry.title).join(' '), limit: 50 });
   const game = libraryGame(entry, items);
-  if (!game) return null;
+  if (!game) return { reason: 'noGame' };
   for (let tries = 0; tries < 10 && wanted(); tries++) {
     const answer = await call('achievements', game.systemId, game.gameId);
-    if (answer.phase === 'ready') return answer;
-    if (answer.phase !== 'searching') return null;
+    if (answer.phase === 'ready') return { answer };
+    if (answer.phase !== 'searching') return { reason: NO_LIST[answer.phase] ? answer.phase : 'failed' };
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
-  return null;
+  return { reason: 'failed' };
 }
 
 function showLatest(box, profile) {
@@ -57,26 +91,31 @@ async function showGame(box, profile, entry) {
   const head = [el('h2', {}, entry.title),
     el('p', { className: 'muted' }, [entry.console, entry.lastPlayedOn && `last played ${entry.lastPlayedOn}`, entry.total ? `${entry.earned} of ${entry.total} earned` : 'no achievements'].filter(Boolean).join(', '))];
   if (!entry.total) return box.replaceChildren(...head);
+  head.push(el('progress', { className: 'earned-progress', max: entry.total, value: entry.earned, ariaLabel: `${entry.earned} of ${entry.total} earned` }));
   // What the profile itself knows about this game shows at once.
   const earned = (profile.recentAchievements ?? []).filter((item) => item.game === entry.title).map((item) => achievementRow({ ...item, earned: true }));
-  box.replaceChildren(...head, spinner('Looking for the full list.'), ...earned);
-  let answer;
+  const lately = earned.length ? [el('h3', {}, 'Earned lately'), ...earned] : [];
+  box.replaceChildren(...head, spinner('Looking for the full list.'), ...lately);
+  let result;
   try {
     if (!full.has(key)) await new Promise((resolve) => setTimeout(resolve, 300)); // arrowing past a game asks for nothing
     if (!wanted()) return;
-    answer = full.has(key) ? full.get(key) : await achievementsOf(entry, wanted);
+    result = full.has(key) ? full.get(key) : await achievementsOf(entry, wanted);
   } catch (error) {
-    if (wanted() && !error.dropped) box.replaceChildren(...head, failed(error.message, () => showGame(box, profile, entry)), ...earned);
+    if (!wanted() || error.dropped) return;
+    const retry = () => showGame(box, profile, entry);
+    // A running game is no failure: say what it means and offer to look again.
+    const why = error.code === 'gui_not_showing'
+      ? notice('A game is running', 'The full list loads while your MiSTer shows its menu.', el('div', { className: 'actions' }, el('button', { type: 'button', onclick: retry }, 'Try again')))
+      : failed(error.message, retry);
+    box.replaceChildren(...head, why, ...lately);
     return;
   }
   if (!wanted()) return;
-  full.set(key, answer);
-  if (answer) box.replaceChildren(...head, ...(answer.items ?? []).map(achievementRow));
-  else {
-    box.replaceChildren(...head,
-      el('p', { className: 'muted' }, `The API does not give the full list of this game. ${earned.length ? 'These are the ones you earned lately:' : 'See it on the MiSTer.'}`),
-      ...earned);
-  }
+  if (result.reason !== 'failed') full.set(key, result); // a list that did not come is asked for again
+  if (result.answer) return box.replaceChildren(...head, ...(result.answer.items ?? []).map(achievementRow));
+  const [title, hint] = NO_LIST[result.reason];
+  box.replaceChildren(...head, notice(title, hint), ...lately);
 }
 
 // As in the GUI: "Latest achievements" and the games on the left, what belongs to the chosen one on the right.

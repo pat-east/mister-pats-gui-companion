@@ -52,7 +52,7 @@ async function openCredentials(providerId, reload) {
     el('div', { className: 'actions end' }, provider.configured ? remove : '', test, save));
 }
 
-function openUpdate(reload) {
+export function openUpdate(reload) {
   const status = el('div', {}, spinner('Asking the MiSTer.'));
   const actions = el('div', { className: 'actions end' });
   const window_ = sheet('Updates', status, actions);
@@ -66,6 +66,9 @@ function openUpdate(reload) {
   }, { className: 'primary', disabled: off });
   const cancel = button('Cancel download', run('cancelGuiUpdate'), { disabled: off });
   actions.append(check, cancel, install);
+  cancel.hidden = install.hidden = true; // until the MiSTer says there is something to do
+  // Installing is the MiSTer's to allow: say how, so nobody is left without a way to update.
+  const way = state.control ? null : el('p', { className: 'muted' }, 'To check and install from here, switch on "Allow control" on the MiSTer. Or update on the MiSTer itself under Settings, Updates.');
   const words = { idle: 'Not checked yet.', checking: 'Checking…', upToDate: 'This is the newest version.', available: 'A newer version is available.', blocked: 'The update cannot be installed.', downloading: 'Downloading…', verifying: 'Checking the download…', installing: 'Installing…', ready: 'Installed. Restart the MiSTer to use it.', failed: 'It did not work.' };
   again = poll(window_.dialog, async () => {
     try {
@@ -78,11 +81,15 @@ function openUpdate(reload) {
         el('p', { className: 'muted' }, `Running ${update.currentVersion}${update.latestVersion ? `, newest ${update.latestVersion}` : ''}`),
         update.phase === 'downloading' ? progress(update.downloadedBytes, update.totalBytes) : '',
         update.detail ? el('p', { className: 'muted' }, update.detail) : '',
-        update.releaseNotes ? el('pre', { className: 'help-text' }, update.releaseNotes) : '');
+        update.releaseNotes ? el('pre', { className: 'help-text' }, update.releaseNotes) : '',
+        way ?? '');
       if (!busy) reload();
       return busy;
     } catch (error) {
-      status.replaceChildren(el('p', { className: 'error' }, error.message));
+      cancel.hidden = install.hidden = true;
+      status.replaceChildren(el('p', { className: 'error' }, error.message),
+        el('p', { className: 'muted' }, 'You can always update on the MiSTer itself under Settings, Updates.'),
+        button('Try again', () => again()));
       return false;
     }
   });

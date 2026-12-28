@@ -40,6 +40,7 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
 
   return {
     info: () => get(''),
+    contract: async () => (await send('GET', '/openapi.yaml')).text(),
     status: () => get('/status'),
 
     // Library

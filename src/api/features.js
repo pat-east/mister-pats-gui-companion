@@ -1,0 +1,18 @@
+// The app may be newer than the GUI on the MiSTer. The service hands out the contract of its running build
+// (GET /openapi.yaml), so the app asks that what is there instead of guessing by version numbers.
+// Everything newer than the oldest supported GUI gets an entry here; without it the control stays away.
+
+// The lines of one path's entry, up to the next path.
+function section(contract, path) {
+  const lines = contract.split('\n');
+  const start = lines.indexOf(`  /api/v1${path}:`);
+  if (start < 0) return '';
+  const end = lines.findIndex((line, index) => index > start && /^ {0,2}\S/.test(line));
+  return lines.slice(start, end < 0 ? undefined : end).join('\n');
+}
+
+export const features = (contract = '') => ({
+  sortGames: /name: sort\b/.test(section(contract, '/games')),
+  missingBoxart: section(contract, '/library/missing-boxart') !== '',
+  controllers: section(contract, '/controller') !== '',
+});

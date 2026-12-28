@@ -27,7 +27,8 @@ This is an early version. It is developed and tried on macOS; Windows and Linux 
 
 ## Requirements
 
-- A MiSTer running MiSTer Pat's GUI 0.10.15 or later, with the HTTP API (an even last number is a release, an odd one a development version)
+- A MiSTer running MiSTer Pat's GUI with the HTTP API, version 1 (GUI 0.10.4 or later). Older GUIs work too: what their
+  API does not offer yet is hidden
 - [Node.js](https://nodejs.org) 22.12 or later
 - Your computer and the MiSTer in the same network
 

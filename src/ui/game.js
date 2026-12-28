@@ -167,7 +167,7 @@ async function showAchievements(detail) {
     }
     // The MiSTer asks RetroAchievements in the background.
     if (answer.phase === 'searching') return void setTimeout(() => window_.dialog.isConnected && load(), 2000);
-    const words = { unsupported: 'RetroAchievements does not cover this game\'s system.', notFound: 'RetroAchievements does not know this game.', failed: 'RetroAchievements could not be asked.' };
+    const words = { unsupported: 'Your MiSTer offers no achievement list for this game.', notFound: 'RetroAchievements does not know this game.', failed: 'RetroAchievements could not be asked.' };
     if (answer.phase !== 'ready') return window_.body.replaceChildren(el('p', { className: 'muted' }, words[answer.phase] ?? answer.phase));
     window_.body.replaceChildren(
       el('p', {}, `${answer.earned ?? 0} of ${answer.total ?? 0} earned, ${answer.pointsEarned ?? 0} of ${answer.pointsTotal ?? 0} points`),

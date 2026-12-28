@@ -313,3 +313,12 @@ select:disabled { opacity: .6; }
 .filters .reset { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 30px; height: 30px; padding: 0; background: transparent; }
 .filters .reset:hover { background: var(--surface-hi); }
 .filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.earned-progress { width: 100%; margin-bottom: 12px; }
+.profile-detail h3 { margin: 16px 0 4px; font-size: 14px; }
+.no-list { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--surface); border-radius: 10px; }
+.no-list > i { font-size: 20px; color: var(--accent); }
+
+#gui-version button { padding: 3px 10px; font-size: inherit; background: transparent; color: inherit; }
+#gui-version button:hover { background: var(--surface-hi); }
+#gui-version button.news { background: #f0a33a; color: #1a1003; font-weight: 700; }
+#device { white-space: nowrap; }

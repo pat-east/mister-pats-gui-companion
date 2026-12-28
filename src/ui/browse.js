@@ -95,7 +95,8 @@ let filtersOpen = false;
 
 export function showGames() {
   const filtered = () => Object.fromEntries(Object.entries(chosen).filter(([, value]) => value));
-  const query = (extra) => ({ ...filtered(), sort: sort || undefined, ...extra });
+  const canSort = state.features.sortGames; // an older GUI would ignore the choice
+  const query = (extra) => ({ ...filtered(), sort: (canSort && sort) || undefined, ...extra });
 
   const selects = FILTERS.map(([field, label]) => {
     const select = el('select', { ariaLabel: label });
@@ -123,7 +124,7 @@ export function showGames() {
     else status.replaceChildren();
   };
 
-  const order = el('select', { ariaLabel: 'Sort by' }, [['', 'By name'], ['year', 'By year'], ['rating', 'By rating']].map(([value, label]) => el('option', { value }, label)));
+  const order = el('select', { ariaLabel: 'Sort by', hidden: !canSort }, [['', 'By name'], ['year', 'By year'], ['rating', 'By rating']].map(([value, label]) => el('option', { value }, label)));
   order.value = sort;
   order.addEventListener('change', () => { sort = order.value; showGames(); });
 

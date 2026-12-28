@@ -15,6 +15,8 @@ const row = (label, help, value, details) => ({ label, help, value, details });
 const optional = (entry) => ({ ...entry, optional: true });
 // A row the app can act on.
 const does = (action, entry) => ({ ...entry, action });
+// A row for something an older GUI does not have: `feature` is one of api/features.js.
+const needs = (feature, entry) => ({ ...entry, needs: feature });
 
 const TABS = { home: 'Home', favorites: 'Favorites', playlists: 'Playlists', systems: 'Consoles', games: 'Games', arcade: 'Arcade' };
 const SAVER = { dimmed: 'Dimmed', boxart: 'Boxart slideshow', 'boxart-collage': 'Boxart collage', attract: 'Attract mode' };
@@ -68,8 +70,8 @@ export function settingsMenu(data, host) {
         count(library?.files, 'file'), (library?.bySystem ?? []).map((system) => [system.name, count(system.games, 'game')]))),
       does('artwork', row('Prepare box art', 'Download missing covers and make copies sized for each view. Covers already on your drives are kept.',
         missing && library && `${library.games - missing.total} of ${library.games} covered`)),
-      does('missing', row('Missing box art', 'The games none of libretro, TheGamesDB and ScreenScraper.fr had a cover for. Try one or all of them again.',
-        count(missing?.total, 'game'))),
+      needs('missingBoxart', does('missing', row('Missing box art', 'The games none of libretro, TheGamesDB and ScreenScraper.fr had a cover for. Try one or all of them again.',
+        count(missing?.total, 'game')))),
       does('playlists', row('Game playlists', 'Make your own lists of games, next to Favorites. Add a game to a list by holding X on it.',
         count(lists?.length, 'list'), lists?.map((list) => [list.name, count(list.count, 'game')]))),
       does('install', row('Add a game', 'Send a game file from this computer to the MiSTer.')),
@@ -102,8 +104,8 @@ export function settingsMenu(data, host) {
       optional(row('MiSTer Main', 'RetroAchievements needs a MiSTer Main that can track achievements.', mister?.mainVersion)),
     ] },
     { name: 'Controllers', rows: [
-      does('controllers', row('Controllers', 'The controllers connected to the MiSTer. From here you can also press keys and controller buttons on it.',
-        count(pads?.length, 'controller'), pads?.map((pad) => [pad.name, 'Connected']))),
+      needs('controllers', does('controllers', row('Controllers', 'The controllers connected to the MiSTer. From here you can also press keys and controller buttons on it.',
+        count(pads?.length, 'controller'), pads?.map((pad) => [pad.name, 'Connected'])))),
       guiRow('faceButtonLabels'),
       guiRow('confirmButton'),
     ] },

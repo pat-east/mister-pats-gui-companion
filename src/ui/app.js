@@ -1,13 +1,14 @@
 // The page: a start form, then the GUI's tabs, each filled from the API. All text from the MiSTer goes in as text, never as HTML.
 import { showArcade, showGames, showHome, showSystems } from './browse.js';
 import { showDisc } from './disc.js';
-import { act, call, closeDialogs, el, icon } from './dom.js';
+import { act, call, closeDialogs, el, icon, toast } from './dom.js';
 import { openGame } from './game.js';
 import { installKeys } from './keys.js';
 import { showFavorites, showPlaylists } from './playlists.js';
 import { checkProfile, showProfile } from './profile.js';
 import { showSettings } from './settings-view.js';
 import { state } from './state.js';
+import { refreshVersion, versionSlot } from './update-hint.js';
 import { view } from './views.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -62,12 +63,14 @@ async function refreshStatus() {
   }
 }
 
-async function showDevice(host) {
+async function showDevice() {
+  // The version and with it the update come first: they must not depend on anything else answering.
+  const version = versionSlot();
+  $('#device').replaceChildren(version);
+  refreshVersion();
   const mister = await call('mister');
-  $('#device').replaceChildren(
-    ...(mister.storage ?? []).map((disk) => el('span', {}, `${disk.name} `,
-      el('meter', { min: 0, max: 1, value: disk.totalBytes ? 1 - disk.freeBytes / disk.totalBytes : 0 }))),
-    el('span', {}, host));
+  version.before(...(mister.storage ?? []).map((disk) => el('span', {}, `${disk.name} `,
+    el('meter', { min: 0, max: 1, value: disk.totalBytes ? 1 - disk.freeBytes / disk.totalBytes : 0 }))));
 }
 
 function clock() {
@@ -77,6 +80,8 @@ function clock() {
 }
 clock();
 setInterval(clock, 10000);
+// The GUI looks for releases itself after its start; this only reads what it found.
+setInterval(() => document.hidden || $('#shell').hidden || refreshVersion(), 10 * 60 * 1000);
 
 // ---- Start -------------------------------------------------------------
 
@@ -106,13 +111,16 @@ async function connect(connection) {
   state.control = Boolean(result.data.info.control);
   state.manage = Boolean(result.data.info.manageGames);
   state.host = result.data.host;
+  state.version = result.data.info.version;
+  state.features = result.data.features;
+  if (result.data.warning) toast(result.data.warning);
   $('#login').hidden = true;
   $('#shell').hidden = false;
   $('#profile-tab').hidden = true;
   show('home').then(checkProfile); // after show(), which drops what was waiting
   refreshStatus();
   state.timer = setInterval(() => document.hidden || refreshStatus(), 5000);
-  showDevice(result.data.host).catch(() => {});
+  showDevice().catch(() => {});
   return '';
 }
 

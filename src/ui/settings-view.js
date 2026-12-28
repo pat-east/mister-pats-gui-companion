@@ -26,7 +26,7 @@ export function showSettings() {
 
   const empty = (entry) => entry.value === undefined && !entry.action && !entry.details;
   // Nothing from the API, nothing to offer: the row is left out. While loading, most rows keep their place.
-  const listed = (entry) => !empty(entry) || (loading && !entry.optional);
+  const listed = (entry) => (!entry.needs || state.features[entry.needs]) && (!empty(entry) || (loading && !entry.optional));
   // The category's rows without those, and without headings that have none left under them.
   const visible = (all) => {
     const kept = all.filter((entry) => entry.heading || listed(entry));
