@@ -106,11 +106,11 @@ export function showGames() {
 
   // A filter without values yet says so and cannot be opened.
   const paintFilters = ({ values, missing, total, error }) => {
-    FILTERS.forEach(([field, label], index) => {
+    FILTERS.forEach(([field], index) => {
       const select = selects[index];
       const items = values[field];
       const waiting = !items && !error;
-      const options = [['', waiting ? `${label}: loading…` : label],
+      const options = [['', waiting ? 'Loading…' : 'No filter'],
         ...(items ?? []).map(({ value, games }) => [value, `${value} (${games})`])];
       if (chosen[field] && !options.some(([value]) => value === chosen[field])) options.push([chosen[field], chosen[field]]);
       const same = select.options.length === options.length && options.every(([value, text], i) => select.options[i].value === value && select.options[i].text === text);
@@ -136,7 +136,23 @@ export function showGames() {
 
   // Six filters take room: they unfold on demand, the button says how many are set.
   const active = Object.keys(filtered()).length;
-  const panel = el('div', { id: 'filters', className: 'toolbar filters', hidden: !filtersOpen }, selects);
+  const panel = el('div', { id: 'filters', className: 'toolbar filters', hidden: !filtersOpen },
+    FILTERS.map(([field, label], index) => {
+      // A set filter shows a cross where the arrow was; it takes the filter away.
+      const reset = chosen[field] ? el('button', {
+        type: 'button',
+        className: 'reset',
+        ariaLabel: `Reset ${label} filter`,
+        title: `Reset ${label} filter`,
+        onclick: () => {
+          delete chosen[field];
+          showGames();
+          view.querySelector(`#filters select[aria-label="${label}"]`)?.focus();
+        },
+      }, icon('x-lg')) : null;
+      selects[index].classList.toggle('set', Boolean(reset));
+      return el('div', { className: 'filter' }, el('span', { className: 'muted' }, label), el('div', { className: 'control' }, selects[index], reset));
+    }));
   const toggle = el('button', { type: 'button', className: 'filters-toggle', onclick: () => showFilters(panel.hidden) });
   const showFilters = (open) => {
     filtersOpen = open;

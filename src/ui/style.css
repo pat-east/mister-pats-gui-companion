@@ -306,4 +306,10 @@ select:disabled { cursor: default; }
 .filter-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 select:disabled { opacity: .6; }
 .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.filters .filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filters .filter > span { font-size: 12px; }
+.filters .control { position: relative; }
+.filters select.set { background-image: none; padding-right: 40px; }
+.filters .reset { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 30px; height: 30px; padding: 0; background: transparent; }
+.filters .reset:hover { background: var(--surface-hi); }
 .filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
