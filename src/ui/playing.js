@@ -3,6 +3,7 @@
 import { achievementRow, act, button, call, confirm, el, failed, icon, sheet, spinner, toast } from './dom.js';
 import { chip, choosePlaylist, starButton } from './game.js';
 import { otherGame } from './ra-match.js';
+import { closeRemote } from './remote.js';
 import { state } from './state.js';
 import { systemIcon } from './system-icons.js';
 import { cover } from './views.js';
@@ -195,6 +196,7 @@ function draw() {
   const large = Boolean(now) && !small;
   const hadFocus = panel.contains(document.activeElement);
   const at = hadFocus ? document.activeElement.ariaLabel : null;
+  if (large) closeRemote(); // the large view is for looking at
   panel.hidden = !large;
   shell.inert = large;
   panel.replaceChildren(...(large ? fullScreen() : []));

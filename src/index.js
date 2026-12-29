@@ -26,6 +26,7 @@ const reads = createReadCache();
 const art = createArtCache({ dir: join(app.getPath('userData'), 'art-cache') });
 // One lane for data, two for covers; the status poll has its own, so the status bar never waits.
 const data = createQueue(1);
+const presses = createQueue(1); // one at a time, as the API takes them, and never behind a slow list
 const covers = createQueue(2);
 const badges = createQueue(4); // another server, so covers do not wait behind them
 const DAY = 24 * 60 * 60 * 1000;
@@ -115,7 +116,8 @@ ipcMain.handle('api', async (_event, name, args) => {
   const client = api;
   const task = () => client[name](...args);
   try {
-    const ask = () => (name === 'status' ? task() : data.run(task, { droppable: DROPPABLE.has(name), background: name === 'filterValues' }));
+    const lane = name === 'press' ? presses : data;
+    const ask = () => (name === 'status' ? task() : lane.run(task, { droppable: DROPPABLE.has(name), background: name === 'filterValues' }));
     if (name === 'startJob') art.retryMissing();
     return { ok: true, data: await reads.run(name, args, ask) };
   } catch (error) {

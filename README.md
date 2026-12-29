@@ -28,6 +28,10 @@ This is an early version ([changelog](CHANGELOG.md)). It is developed and tried 
 
 ## Screenshots
 
+### Gamepad
+
+The round button above the right end of the bottom bar opens a gamepad that presses buttons on the MiSTer, labeled as set under **Face-button labels**. It presses a copy of a controller connected to the MiSTer, so that controller's mapping applies; without one it types the keys the GUI reads as buttons, and **Select**, **LT** and **RT** stay off. Each click is one short press: good for menus, not for playing. The large view of a running game has no gamepad.
+
 ### While a game runs
 
 ![The running game over the whole window: box art and makers on the left, title, rating, description and screenshots in the middle, achievements on the right](screenshots/now-playing.png)

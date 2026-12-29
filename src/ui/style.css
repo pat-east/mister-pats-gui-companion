@@ -387,3 +387,25 @@ footer.has-mini { grid-template-columns: minmax(0, 480px) 1fr auto; padding-left
 .add-folder button { flex: none; }
 /* A low window: one row of screenshots, so the description keeps its room. */
 @media (max-height: 700px) { .playing-shots { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+
+/* The on-screen gamepad: it floats above the right end of the footer. */
+footer { position: relative; }
+#remote-dock { position: absolute; right: 24px; bottom: calc(100% + 8px); z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#remote-toggle { width: 52px; height: 52px; padding: 0; border-radius: 50%; font-size: 22px; color: #04101f; background: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+#remote-toggle[hidden], #remote[hidden] { display: none; }
+#shell:has(#remote-toggle:not([hidden])) main { padding-bottom: 76px; }
+#remote { display: flex; flex-direction: column; gap: 14px; width: 300px; padding: 14px; background: var(--surface); color: var(--text); border: 1px solid var(--focus); border-radius: 22px; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); }
+#remote p { margin: 0; }
+.remote-head { text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.remote-head > * { max-width: 100%; }
+#remote button { display: grid; place-items: center; padding: 0; min-width: 38px; height: 38px; }
+.pad-shoulders, .pad-shoulders div, .pad-main, .pad-middle { display: flex; gap: 8px; }
+.pad-shoulders, .pad-main { justify-content: space-between; }
+.pad-middle { justify-content: center; }
+#remote .pad-middle button { padding: 0 12px; }
+.pad-cross { display: grid; grid-template: ". up ." 38px "west . east" 38px ". down ." 38px / 38px 38px 38px; }
+.pad-up, .pad-top { grid-area: up; }
+.pad-left_, .pad-left { grid-area: west; }
+.pad-right_, .pad-right { grid-area: east; }
+.pad-down, .pad-bottom { grid-area: down; }
+#remote .pad-face button { border-radius: 50%; font-weight: 700; }

@@ -50,7 +50,11 @@ export function unwrap(result) {
   if (result.status === 401) state.signOut('The token is no longer valid. It changes every time the API is switched on.');
   throw error;
 }
-export const call = async (name, ...args) => unwrap(await window.mister.call(name, ...args));
+export async function call(name, ...args) {
+  const data = unwrap(await window.mister.call(name, ...args));
+  if (name === 'changeGuiSettings') document.dispatchEvent(new Event('gui-settings-changed'));
+  return data;
+}
 
 // For buttons: runs the action, shows what went wrong, and keeps the button still meanwhile.
 export const act = (action) => async (event) => {

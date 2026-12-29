@@ -25,5 +25,7 @@ test('a route the contract does not list is not offered', () => {
   assert.equal(offered.controllers, true);
   assert.equal(offered.missingBoxart, false);
   assert.equal(offered.gameFolders, false);
+  assert.equal(offered.remote, false);
+  assert.equal(features('paths:\n  /api/v1/controller/{controllerId}/press:\n    post:\n').remote, true);
   assert.equal(features('paths:\n  /api/v1/library/folders:\n    get:\n').gameFolders, true);
 });

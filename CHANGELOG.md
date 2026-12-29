@@ -13,6 +13,7 @@ The first version of the companion, for MiSTer Pat's GUI with the HTTP API, vers
 
 - **Your library on the computer.** Home, Favorites, Playlists, Systems, Arcade and All games as in the GUI, with search, filters, sorting, a random game, box art, screenshots and game details.
 - **Start games and discs** on the MiSTer and return to its menu, with the keys of the GUI's controller layout.
+- **On-screen gamepad.** A floating button opens a pad that presses buttons on the MiSTer, with your face-button labels; without a controller on the MiSTer it types the matching keys. Single presses only, nothing can be held.
 - **The running game.** It takes over the window with cover, system, facts, description, screenshots and achievements, also when it was started on the MiSTer. The chevron shrinks it to a card in the bottom left corner; **Close game** asks first. The app looks every 3 seconds whether a game runs.
 - **Achievements ahead of the start.** Looking at a game has the MiSTer save its achievement list, so a GUI that cannot look it up while a game runs still has it.
 - **Favorites and playlists.** Create, rename, pick an icon, add many games from a list of titles.

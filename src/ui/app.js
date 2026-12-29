@@ -7,6 +7,7 @@ import { installKeys } from './keys.js';
 import { forgetPlaying, showPlaying } from './playing.js';
 import { showFavorites, showPlaylists } from './playlists.js';
 import { checkProfile, showProfile } from './profile.js';
+import { offerRemote } from './remote.js';
 import { showSettings } from './settings-view.js';
 import { state } from './state.js';
 import { refreshVersion, versionSlot } from './update-hint.js';
@@ -91,6 +92,7 @@ function showLogin(message = '') {
   window.mister.disconnect();
   closeDialogs();
   forgetPlaying();
+  offerRemote(false);
   view.replaceChildren();
   $('#shell').hidden = true;
   $('#login').hidden = false;
@@ -114,6 +116,7 @@ async function connect(connection) {
   state.host = result.data.host;
   state.version = result.data.info.version;
   state.features = result.data.features;
+  offerRemote(state.features.remote);
   if (result.data.warning) toast(result.data.warning);
   $('#login').hidden = true;
   $('#shell').hidden = false;

@@ -1,6 +1,7 @@
 // The GUI's keyboard layout (A, B, X, Y, Select, Start and the shoulder buttons as keys), and moving with the arrows.
 import { act, call, toast } from './dom.js';
 import { closeGame, fullView, minimize } from './playing.js';
+import { closeRemote, remoteFocused } from './remote.js';
 import { state } from './state.js';
 import { favoriteChanged, view } from './views.js';
 
@@ -58,7 +59,7 @@ function moveBetween(root, key) {
 
 function move(key) {
   const menu = document.querySelector('.menu:popover-open');
-  const root = menu ?? topDialog() ?? fullView();
+  const root = menu ?? topDialog() ?? fullView() ?? remoteFocused();
   // A long text scrolls with up and down; left and right leave it.
   const focused = document.activeElement;
   if (focused?.matches('.scroll') && (key === 'ArrowUp' || key === 'ArrowDown') && focused.scrollHeight > focused.clientHeight) {
@@ -77,6 +78,7 @@ function back() {
   const dialog = topDialog();
   if (dialog) return dialog.close();
   if (fullView()) return minimize();
+  if (remoteFocused()) return closeRemote();
   const button = view.querySelector('.page-title button');
   if (button) return button.click();
   if (state.tab !== 'home') state.show('home');
