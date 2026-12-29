@@ -1,2 +1,2 @@
 // What the whole page shares. `signOut` is set by app.js, `refresh` redraws what is on screen.
-export const state = { tab: 'home', control: false, manage: false, artRevision: 0, generation: 0, timer: null, host: '', version: '', features: {}, openGame: () => {}, show: () => {}, afterLaunch: () => {}, signOut: () => {}, refresh: () => {} };
+export const state = { tab: 'home', control: false, manage: false, artRevision: 0, generation: 0, timer: null, host: '', version: '', features: {}, openGame: () => {}, show: () => {}, afterLaunch: () => {}, afterClose: () => {}, signOut: () => {}, refresh: () => {} };

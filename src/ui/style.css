@@ -86,6 +86,7 @@ main { overflow-y: auto; padding: 10px 36px 24px; }
 .tile:focus-visible { outline: 0; }
 .cover {
   position: relative;
+  isolation: isolate; /* the favorite star stays in its tile, under whatever covers the page */
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -127,7 +128,6 @@ footer {
 }
 footer b { color: var(--text); margin-left: 10px; }
 #now-playing { display: flex; align-items: center; gap: 10px; }
-#now-playing button { padding: 4px 10px; }
 #device { justify-self: end; display: flex; gap: 14px; align-items: center; }
 meter { width: 56px; }
 
@@ -296,9 +296,16 @@ select:disabled { cursor: default; }
 /* The Disc tab */
 .disc-page { display: grid; grid-template-columns: minmax(220px, 2fr) 3fr; gap: 32px; margin-bottom: 24px; }
 .disc-art { display: grid; place-items: center; min-height: 360px; background: var(--surface); border-radius: 10px; font-size: 96px; color: var(--muted); }
+.page-head .head-actions { justify-self: end; grid-column: 3; grid-row: 1; display: flex; gap: 10px; }
+.head-actions button { white-space: nowrap; }
+.disc-art { align-self: start; padding: 12px; }
+.disc-art img { max-width: 100%; max-height: 60vh; object-fit: contain; }
+.disc-about { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.disc-about .shots { align-self: stretch; }
+.disc-about p { margin: 0; }
+.disc-about .overview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; line-height: 1.6; color: var(--muted); user-select: text; }
 .disc-facts { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .disc-facts h2 { margin: 0; font-size: 28px; }
-.disc-start { width: 100%; padding: 14px; font-size: 16px; }
 .disc-facts .actions { margin-top: 0; }
 .disc-notice { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 64px 0; text-align: center; }
 .disc-notice > i { font-size: 72px; color: var(--muted); }
@@ -322,3 +329,61 @@ select:disabled { opacity: .6; }
 #gui-version button:hover { background: var(--surface-hi); }
 #gui-version button.news { background: #f0a33a; color: #1a1003; font-weight: 700; }
 #device { white-space: nowrap; }
+
+/* The running game: large over everything, or a card in the bottom left corner. Dialogs stay above it. */
+#playing { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 20px 36px 28px; background: linear-gradient(var(--background), var(--background-lo)); }
+#toast { z-index: 1; }
+.playing-head { display: flex; align-items: center; gap: 14px; }
+.playing-head strong, .playing-head span { display: block; }
+.playing-head strong { font-size: 22px; }
+.playing-head .system-picture { width: 64px; height: 64px; object-fit: contain; }
+.playing-buttons { margin-left: auto; display: flex; gap: 10px; }
+.playing-buttons button { font-size: 18px; }
+.playing-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 3fr) minmax(0, 5fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 4fr); grid-template-rows: minmax(0, 1fr); gap: 32px; }
+.playing-body > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+.playing-body > .playing-art { overflow-y: auto; }
+.playing-art .cover { flex: none; width: 100%; max-height: 52vh; }
+.playing-art .actions { margin-top: auto; }
+.playing-facts { overflow-y: auto; }
+.playing-facts h1 { font-size: 40px; line-height: 1.15; }
+.playing-facts p { margin: 0; }
+.playing-facts .overview { flex: 1 1 0; min-height: 112px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.playing-facts .overview p { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; flex: none; line-height: 1.7; color: var(--muted); user-select: text; }
+.playing-shots { flex: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: auto; }
+.playing-shots .shot img { max-height: 16vh; }
+.playing-achievements { background: var(--surface); border-radius: 10px; padding: 16px; }
+.playing-achievements .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.playing-achievements .achievement > span:last-child { display: none; }
+
+footer.has-mini { grid-template-columns: minmax(0, 480px) 1fr auto; padding-left: 16px; }
+.has-mini .hints { text-align: center; }
+.mini { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; padding: 10px; background: var(--surface); border: 1px solid var(--surface-hi); border-radius: 12px; }
+.mini-art { flex: none; padding: 0; background: none; border-radius: 10px; }
+.mini-art .cover { width: 80px; height: 80px; font-size: 32px; }
+.mini-facts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mini-facts > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mini-facts strong { font-size: 16px; color: var(--text); }
+.mini-facts span { color: var(--text); }
+.mini-facts span.muted { color: var(--muted); }
+.mini-facts .system-picture { width: 18px; height: 18px; object-fit: contain; vertical-align: -4px; margin-right: 6px; }
+.mini-actions { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.mini-actions button { padding: 5px 12px; white-space: nowrap; }
+/* Beside the card there is no room for the key hints on one line. */
+@media (max-width: 1500px) { .has-mini .hints { visibility: hidden; } }
+@media (max-width: 1100px) {
+  .playing-body { grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr); grid-auto-columns: minmax(0, 3fr); gap: 20px; }
+  .playing-facts h1 { font-size: 30px; }
+}
+
+/* Game folders */
+.folders { margin: 14px 0; }
+.folder { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--surface-hi); }
+.folder label.check { flex: 1; min-width: 0; margin: 0; gap: 12px; }
+.folder label span { min-width: 0; }
+.folder strong, .folder label span span { display: block; overflow-wrap: anywhere; }
+.folder strong { color: var(--text); }
+.add-folder { display: flex; gap: 8px; }
+.add-folder input { flex: 1; min-width: 0; }
+.add-folder button { flex: none; }
+/* A low window: one row of screenshots, so the description keeps its room. */
+@media (max-height: 700px) { .playing-shots { grid-template-columns: repeat(4, 1fr); gap: 8px; } }

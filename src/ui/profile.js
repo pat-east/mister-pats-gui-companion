@@ -1,7 +1,7 @@
 // The Profile tab, as in the GUI: it sits apart at the far left, is named after the signed-in user and only shows
 // while RetroAchievements is on. The MiSTer asks RetroAchievements itself and keeps the answer for ten minutes.
 import { achievementRow, call, el, failed, icon, raPicture, skeletonPanels, spinner } from './dom.js';
-import { libraryGame, words } from './ra-match.js';
+import { libraryGame, words, otherGame } from './ra-match.js';
 import { state } from './state.js';
 import { view, pageHead } from './views.js';
 
@@ -71,7 +71,7 @@ async function achievementsOf(entry, wanted) {
   if (!game) return { reason: 'noGame' };
   for (let tries = 0; tries < 10 && wanted(); tries++) {
     const answer = await call('achievements', game.systemId, game.gameId);
-    if (answer.phase === 'ready') return { answer };
+    if (answer.phase === 'ready') return otherGame(answer, game.title) ? { reason: 'failed' } : { answer };
     if (answer.phase !== 'searching') return { reason: NO_LIST[answer.phase] ? answer.phase : 'failed' };
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }

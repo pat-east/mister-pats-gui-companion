@@ -104,6 +104,10 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     startJob: (name) => post(`/library/${id(name)}`),
     cancelJob: (name) => del(`/library/${id(name)}`),
 
+    // Game folders
+    gameFolders: () => get('/library/folders'),
+    saveGameFolders: (changes) => put('/library/folders', changes),
+
     // MiSTer
     mister: () => get('/mister'),
     reboot: () => post('/mister/reboot', { confirm: true }),
@@ -132,6 +136,8 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     raw: {
       art: (systemId, gameId, size) => send('GET', `${game(systemId, gameId)}/art`, { query: { size } }),
       screenshot: (systemId, gameId, index, size) => send('GET', `${game(systemId, gameId)}/screenshots/${id(index)}`, { query: { size } }),
+      // `name` is "boxart" or "screenshots/<n>"; the query of the MiSTer's own link names the disc.
+      discPicture: (name, query) => send('GET', `/disc/artworks/${name}`, { query }),
       // Some playlist icons are the GUI's own, not in Bootstrap Icons.
       icon: (name, color) => send('GET', `/icons/${id(name)}`, { query: { color } }),
       help: async (topic) => (await send('GET', `/help/${id(topic)}`)).text(),

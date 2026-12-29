@@ -15,4 +15,5 @@ export const features = (contract = '') => ({
   sortGames: /name: sort\b/.test(section(contract, '/games')),
   missingBoxart: section(contract, '/library/missing-boxart') !== '',
   controllers: section(contract, '/controller') !== '',
+  gameFolders: section(contract, '/library/folders') !== '',
 });

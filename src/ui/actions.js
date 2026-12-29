@@ -1,5 +1,6 @@
 // What the rows of the Settings tab do. `reload` reads the settings again after a change.
 import { button, call, confirm, el, form, sheet, spinner, toast, unwrap } from './dom.js';
+import { openGameFolders } from './folders.js';
 import { GUI_SETTINGS } from './gui-settings.js';
 import { openJob, poll, progress } from './jobs.js';
 import { openMisterSettings } from './mister-settings.js';
@@ -154,6 +155,7 @@ export function settingsActions(data, { reload, applied, signOut }) {
     artwork: () => openJob('artwork', 'Prepare box art', 'Downloads missing covers and makes copies sized for each view.'),
     gameinfo: () => openJob('gameinfo', 'Game info', 'Downloads developer, publisher, genre, year, players and rating for your games.'),
     install: () => openInstall(),
+    folders: () => openGameFolders(reload),
     missing: openMissingBoxart,
     statistics: openStatistics,
     playlists: () => state.show('playlists'),

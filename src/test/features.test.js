@@ -24,4 +24,6 @@ test('a route the contract does not list is not offered', () => {
   const offered = features('paths:\n  /api/v1/controller:\n    get:\n');
   assert.equal(offered.controllers, true);
   assert.equal(offered.missingBoxart, false);
+  assert.equal(offered.gameFolders, false);
+  assert.equal(features('paths:\n  /api/v1/library/folders:\n    get:\n').gameFolders, true);
 });

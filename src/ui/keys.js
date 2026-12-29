@@ -1,5 +1,6 @@
 // The GUI's keyboard layout (A, B, X, Y, Select, Start and the shoulder buttons as keys), and moving with the arrows.
-import { act, call, confirm, toast } from './dom.js';
+import { act, call, toast } from './dom.js';
+import { closeGame, fullView, minimize } from './playing.js';
 import { state } from './state.js';
 import { favoriteChanged, view } from './views.js';
 
@@ -34,7 +35,7 @@ function moveInProfile(key) {
 
 // Everywhere else the nearest control in that direction: tiles and buttons of a page, or of the open dialog or menu.
 function moveBetween(root, key) {
-  const nodes = [...root.querySelectorAll('button, select, input, textarea, summary')].filter((node) => !node.disabled && node.checkVisibility());
+  const nodes = [...root.querySelectorAll('button, select, input, textarea, summary, .scroll')].filter((node) => !node.disabled && node.checkVisibility());
   if (!nodes.length) return;
   if (!nodes.includes(document.activeElement)) return (nodes.find((node) => node.matches('.tile')) ?? nodes[0]).focus();
   const from = document.activeElement.getBoundingClientRect();
@@ -57,7 +58,12 @@ function moveBetween(root, key) {
 
 function move(key) {
   const menu = document.querySelector('.menu:popover-open');
-  const root = menu ?? topDialog();
+  const root = menu ?? topDialog() ?? fullView();
+  // A long text scrolls with up and down; left and right leave it.
+  const focused = document.activeElement;
+  if (focused?.matches('.scroll') && (key === 'ArrowUp' || key === 'ArrowDown') && focused.scrollHeight > focused.clientHeight) {
+    return focused.scrollBy(0, key === 'ArrowDown' ? 80 : -80);
+  }
   if (root) return moveBetween(root, key);
   if (state.tab === 'settings') return moveInSettings(key);
   if (state.tab === 'profile') return moveInProfile(key);
@@ -70,6 +76,7 @@ function back() {
   if (menu) return menu.hidePopover();
   const dialog = topDialog();
   if (dialog) return dialog.close();
+  if (fullView()) return minimize();
   const button = view.querySelector('.page-title button');
   if (button) return button.click();
   if (state.tab !== 'home') state.show('home');
@@ -87,12 +94,7 @@ const holdX = act(async (tile) => {
   toast(favorite ? `${game.title} is a favorite now.` : `${game.title} is no favorite any more.`);
 });
 
-const leaveToMenu = act(async () => {
-  if (!state.control) return toast('Needs "Allow control" on the MiSTer.');
-  if (!(await confirm('Return to MiSTer menu?', 'A running game ends without saving.', 'Return to menu'))) return;
-  await call('returnToMenu');
-  toast('Back to the MiSTer menu.');
-});
+const leaveToMenu = act(closeGame);
 
 // `tabs()` lists the tabs that are shown, in the order of the top bar.
 export function installKeys(tabs) {
@@ -116,7 +118,7 @@ export function installKeys(tabs) {
     shiftAlone = event.key === 'Shift' && !event.repeat;
     if (event.metaKey || event.altKey) return;
     if (event.ctrlKey) {
-      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !topDialog()) {
+      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !topDialog() && !fullView()) {
         event.preventDefault();
         toTab(event.key === 'ArrowLeft' ? -1 : 1);
       }
@@ -143,6 +145,7 @@ export function installKeys(tabs) {
       if (!topDialog() && !document.querySelector('.menu:popover-open')) back();
     } else if (topDialog()) return;
     else if (key === 'Enter' && event.shiftKey) { event.preventDefault(); leaveToMenu(); }
+    else if (fullView()) return; // the rest belongs to the page behind it
     else if (key === 'x') {
       if (event.repeat) return;
       const target = document.activeElement;
@@ -171,7 +174,7 @@ export function installKeys(tabs) {
         view.querySelector('.filters select:enabled')?.focus();
       }
     }
-    if (event.key === 'Shift' && shiftAlone && !topDialog() && !document.querySelector('#shell').hidden) select();
+    if (event.key === 'Shift' && shiftAlone && !topDialog() && !fullView() && !document.querySelector('#shell').hidden) select();
     shiftAlone = false;
   });
 }

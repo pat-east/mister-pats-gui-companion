@@ -1,9 +1,10 @@
 // The page: a start form, then the GUI's tabs, each filled from the API. All text from the MiSTer goes in as text, never as HTML.
 import { showArcade, showGames, showHome, showSystems } from './browse.js';
 import { showDisc } from './disc.js';
-import { act, call, closeDialogs, el, icon, toast } from './dom.js';
+import { call, closeDialogs, el, icon, toast } from './dom.js';
 import { openGame } from './game.js';
 import { installKeys } from './keys.js';
+import { forgetPlaying, showPlaying } from './playing.js';
 import { showFavorites, showPlaylists } from './playlists.js';
 import { checkProfile, showProfile } from './profile.js';
 import { showSettings } from './settings-view.js';
@@ -46,22 +47,21 @@ $('#tabs').append(...TABS.slice(1).map(([id, label, name]) =>
 
 // ---- Status bar --------------------------------------------------------
 
+let asking = false;
 async function refreshStatus() {
-  if ($('#shell').hidden) return;
+  if ($('#shell').hidden || asking) return; // a slow MiSTer is not asked twice at once
+  asking = true;
   try {
     const status = await call('status');
-    const playing = status.core.name && status.core.name !== 'MENU';
-    const menu = el('button', {
-      type: 'button',
-      disabled: !state.control,
-      onclick: act(async () => { await call('returnToMenu'); setTimeout(refreshStatus, 2000); }),
-    }, 'Back to menu');
-    $('#now-playing').replaceChildren(
-      ...(playing ? [icon('play-circle'), `${status.core.game || status.core.name} (${status.core.name})`, menu] : []));
+    if (!$('#shell').hidden) showPlaying(status.core);
   } catch (error) {
     $('#now-playing').replaceChildren(icon('exclamation-triangle'), error.message);
+  } finally {
+    asking = false;
   }
 }
+// Back in front: no waiting for the next round.
+document.addEventListener('visibilitychange', () => document.hidden || refreshStatus());
 
 async function showDevice() {
   // The version and with it the update come first: they must not depend on anything else answering.
@@ -90,6 +90,7 @@ function showLogin(message = '') {
   clearInterval(state.timer);
   window.mister.disconnect();
   closeDialogs();
+  forgetPlaying();
   view.replaceChildren();
   $('#shell').hidden = true;
   $('#login').hidden = false;
@@ -119,7 +120,7 @@ async function connect(connection) {
   $('#profile-tab').hidden = true;
   show('home').then(checkProfile); // after show(), which drops what was waiting
   refreshStatus();
-  state.timer = setInterval(() => document.hidden || refreshStatus(), 5000);
+  state.timer = setInterval(() => document.hidden || refreshStatus(), 3000);
   showDevice().catch(() => {});
   return '';
 }
@@ -143,7 +144,9 @@ Object.assign(state, {
   show,
   refresh: () => show(state.tab),
   signOut: showLogin,
-  afterLaunch: () => setTimeout(refreshStatus, 2000),
+  // Also when the same game is started again: it gets the large view.
+  afterLaunch: () => setTimeout(() => { forgetPlaying(); refreshStatus(); }, 2000),
+  afterClose: refreshStatus,
 });
 
 // A click on the darkened page around the game dialog closes it. The press has to start there too, so selecting text

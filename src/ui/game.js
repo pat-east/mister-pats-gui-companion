@@ -1,6 +1,7 @@
 // The game dialog: details, screenshots, achievements and everything that can be done with one game.
 import { achievementRow, act, bone, button, call, confirm, el, failed, form, icon, sheet, spinner, toast, unwrap } from './dom.js';
 import { createPlaylist } from './playlists.js';
+import { otherGame } from './ra-match.js';
 import { state } from './state.js';
 import { cover, favoriteChanged } from './views.js';
 
@@ -10,7 +11,7 @@ const art = (kind, params) => `art://${kind}/?${new URLSearchParams(params)}`;
 
 const closeButton = () => el('button', { type: 'button', className: 'close', title: 'Close', ariaLabel: 'Close', onclick: () => dialog.close() }, icon('x-lg'));
 
-const chip = (picture, text, label, kind = '') =>
+export const chip = (picture, text, label, kind = '') =>
   (text ? el('span', { className: `pill ${kind}`, title: label, ariaLabel: `${label}: ${text}` }, icon(picture), String(text)) : null);
 
 // The less frequent actions, behind "…". A popover closes itself on Esc and on a click elsewhere.
@@ -51,15 +52,47 @@ export async function openGame(game) {
   render(detail);
 }
 
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const LOOKUP_WAIT_MS = 5000; // the longest a start waits for the achievement list
+
+// The MiSTer can look the list up and save it only while it shows its menu, not once a game runs. So it is asked as
+// soon as the game is looked at, and is there when the game plays. Without a list nothing happens.
+async function saveAchievements({ systemId, gameId }, wanted) {
+  for (let tries = 0; tries < 10 && wanted(); tries++) {
+    if ((await call('achievements', systemId, gameId)).phase !== 'searching') return;
+    await pause(2000);
+  }
+}
+
+export function starButton(detail) {
+  const { systemId, gameId } = detail;
+  const star = el('button', { type: 'button', disabled: !state.control });
+  const paint = () => {
+    star.title = detail.favorite ? 'Remove favorite' : 'Add to favorites';
+    star.ariaLabel = star.title;
+    star.replaceChildren(icon(detail.favorite ? 'star-fill' : 'star'));
+  };
+  paint();
+  star.addEventListener('click', act(async () => {
+    const favorite = !detail.favorite;
+    await call('setInPlaylist', 'favorites', systemId, gameId, favorite);
+    detail.favorite = favorite;
+    paint();
+    await favoriteChanged(detail, favorite);
+  }));
+  return star;
+}
+
 function render(detail) {
   const { systemId, gameId } = detail;
-  let favorite = Boolean(detail.favorite);
   const versions = el('select', { ariaLabel: 'Version' },
     el('option', { value: '' }, 'Last played version'),
     (detail.versions ?? []).map((version) => el('option', { value: version.id }, version.label || version.id)));
   versions.hidden = !(detail.versions?.length > 1);
 
+  let lookup;
   const play = button([icon('play-fill'), ' Play'], async () => {
+    await Promise.race([lookup, pause(LOOKUP_WAIT_MS)]);
     try {
       await call('launch', systemId, gameId, versions.value || undefined);
     } catch (error) {
@@ -74,19 +107,7 @@ function render(detail) {
     state.afterLaunch();
   }, { className: 'primary', disabled: !state.control });
 
-  const star = el('button', { type: 'button', disabled: !state.control });
-  const paintStar = () => {
-    star.title = favorite ? 'Remove favorite' : 'Add to favorites';
-    star.ariaLabel = star.title;
-    star.replaceChildren(icon(favorite ? 'star-fill' : 'star'));
-  };
-  paintStar();
-  star.addEventListener('click', act(async () => {
-    await call('setInPlaylist', 'favorites', systemId, gameId, !favorite);
-    favorite = !favorite;
-    paintStar();
-    await favoriteChanged(detail, favorite);
-  }));
+  const star = starButton(detail);
 
   const manage = state.manage ? {} : { disabled: true, title: 'Needs "Allow managing games" on the MiSTer' };
   const more = moreMenu([
@@ -139,10 +160,13 @@ function render(detail) {
       el('div', { className: 'actions' }, play, versions, star, more),
       shots.length ? el('div', { className: 'shots' }, shots) : null)));
   if (overview) readMore.hidden = overview.scrollHeight <= overview.clientHeight;
-  if (!play.disabled) play.focus();
+  if (!play.disabled) {
+    play.focus();
+    lookup = saveAchievements(detail, () => play.isConnected && dialog.open).catch(() => {});
+  }
 }
 
-async function choosePlaylist(detail) {
+export async function choosePlaylist(detail) {
   const { items } = await call('playlists');
   const window_ = sheet('Add to playlist');
   const add = (label, action) => button(label, async () => { await action(); window_.close(); toast('Added to the playlist.'); }, { className: 'entry' });
@@ -168,6 +192,7 @@ async function showAchievements(detail) {
     // The MiSTer asks RetroAchievements in the background.
     if (answer.phase === 'searching') return void setTimeout(() => window_.dialog.isConnected && load(), 2000);
     const words = { unsupported: 'Your MiSTer offers no achievement list for this game.', notFound: 'RetroAchievements does not know this game.', failed: 'RetroAchievements could not be asked.' };
+    if (otherGame(answer, detail.title)) return window_.body.replaceChildren(el('p', { className: 'muted' }, 'Your MiSTer has no list for this game while another one runs.'));
     if (answer.phase !== 'ready') return window_.body.replaceChildren(el('p', { className: 'muted' }, words[answer.phase] ?? answer.phase));
     window_.body.replaceChildren(
       el('p', {}, `${answer.earned ?? 0} of ${answer.total ?? 0} earned, ${answer.pointsEarned ?? 0} of ${answer.pointsTotal ?? 0} points`),

@@ -1,5 +1,5 @@
 // The disc drive: what is in it, start it, and back it up to a USB drive.
-import { button, bytes, call, confirm, el, facts, icon, skeletonPanels, spinner, toast } from './dom.js';
+import { button, bytes, call, confirm, el, facts, icon, sheet, skeletonPanels, spinner, toast } from './dom.js';
 import { progress } from './jobs.js';
 import { state } from './state.js';
 import { view, loadPage, pageHead } from './views.js';
@@ -25,32 +25,88 @@ const NOTICES = {
   unreadable: ['Disc cannot be read', 'Clean the disc and insert it again.'],
 };
 
+const art = (link) => `art://disc/?${new URLSearchParams({ u: link })}`;
+const SEARCH_TRIES = 10;
+
+// What the MiSTer has stored for the disc. It looks nothing up for us, so the state says what to wait for.
+// An older GUI sends none of this, and the page stays as it was.
+function showStored(disc, picture, about) {
+  const title = disc.title || 'Unknown disc';
+  const cover = disc.artworks?.boxart;
+  const image = cover ? el('img', { alt: `Cover of ${title}`, src: art(cover), onerror: () => picture.replaceChildren(icon('disc')) }) : null;
+  picture.replaceChildren(image ?? icon('disc'));
+
+  const shots = (disc.artworks?.screenshots ?? []).map((link, index) => {
+    const shot = el('img', { alt: `Screenshot ${index + 1}`, src: art(link), onerror: () => shot.parentElement.remove() });
+    return el('button', { type: 'button', className: 'shot', onclick: () => sheet(title, el('img', { className: 'large', alt: '', src: art(link) })) }, shot);
+  });
+  const overview = disc.overview ? el('p', { className: 'overview' }, disc.overview) : null;
+  const readMore = overview && button('Read more …',
+    () => sheet(title, el('p', { className: 'full-text' }, disc.overview)), { className: 'read-more', hidden: true });
+  const note = {
+    searching: spinner('The MiSTer is looking the disc up.'),
+    notLookedUp: el('p', { className: 'muted' }, 'For cover and description, open the Disc tab on the MiSTer once, then check again.'),
+    missing: el('p', { className: 'muted' }, 'No cover or description was found for this disc.'),
+  }[disc.artworkState];
+
+  about.replaceChildren(...[
+    facts([['Year', disc.year], ['Players', disc.players], ['Co-op', disc.coop], ['Age rating', disc.rating]]),
+    note, overview, readMore, shots.length ? el('div', { className: 'shots' }, shots) : null,
+  ].filter(Boolean));
+  if (overview) readMore.hidden = overview.scrollHeight <= overview.clientHeight;
+}
+
+// Asks again while the MiSTer searches, a limited number of times, and only redraws what was stored.
+function watchStored(disc, picture, about, tries = SEARCH_TRIES) {
+  if (disc.artworkState !== 'searching' || !tries) return;
+  setTimeout(async () => {
+    if (!about.isConnected) return;
+    let fresh;
+    try {
+      fresh = await call('disc');
+    } catch {
+      return; // "Check again" is there
+    }
+    if (!about.isConnected) return;
+    if (fresh.media !== 'readable' || fresh.identifier !== disc.identifier) return state.show('disc');
+    if (fresh.artworkState !== 'searching') showStored(fresh, picture, about);
+    watchStored(fresh, picture, about, tries - 1);
+  }, 3000);
+}
+
 // Laid out like the GUI's Disc tab: the artwork on the left, title, facts and the one action on the right.
 function renderDisc(disc) {
-  const again = el('button', { type: 'button', onclick: () => state.show('disc') }, icon('arrow-clockwise'), ' Check again');
+  const again = el('button', { type: 'button', title: 'Check again', ariaLabel: 'Check again', onclick: () => state.show('disc') }, icon('arrow-clockwise'));
+  const head = pageHead('Disc').head;
+  const actions = el('div', { className: 'head-actions' }, again);
+  head.querySelector('.count').replaceWith(actions); // top right
   if (disc.media !== 'readable') {
     const [title, hint] = NOTICES[disc.media] ?? [disc.media, ''];
-    view.replaceChildren(pageHead('Disc').head,
-      el('div', { className: 'disc-notice' }, icon('disc'), el('h2', {}, title), el('p', { className: 'muted' }, hint), again));
+    view.replaceChildren(head,
+      el('div', { className: 'disc-notice' }, icon('disc'), el('h2', {}, title), el('p', { className: 'muted' }, hint)));
     return;
   }
   const start = el('button', {
     type: 'button',
-    className: 'primary disc-start',
+    className: 'primary',
     disabled: !state.control || !disc.canStart,
     onclick: () => call('startDisc').then(() => toast('Starting the disc')).catch((error) => toast(error.message)),
-  }, 'Start game');
+  }, icon('play-fill'), ' Start game');
+  actions.prepend(start);
   const backup = panel('Back up the disc', spinner('Asking the MiSTer.'));
-  view.replaceChildren(pageHead('Disc').head,
+  const picture = el('div', { className: 'disc-art' });
+  const about = el('div', { className: 'disc-about' });
+  view.replaceChildren(head,
     el('div', { className: 'disc-page' },
-      el('div', { className: 'disc-art' }, icon('disc')),
+      picture,
       el('div', { className: 'disc-facts' },
         el('h2', {}, disc.title || 'Unknown disc'),
         facts([['System', CONSOLES[disc.console]], ['Region', disc.region], ['Disc ID', disc.identifier], ['Drive', disc.model]]),
         BLOCKERS[disc.blocker] ? el('p', { className: 'warn' }, BLOCKERS[disc.blocker]) : null,
-        start,
-        el('div', { className: 'actions' }, again))),
+        about)),
     backup);
+  showStored(disc, picture, about); // once on screen, so the cut-off description can be measured
+  watchStored(disc, picture, about);
   watchBackup(backup);
   if (!start.disabled) start.focus();
 }

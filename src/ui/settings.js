@@ -3,6 +3,7 @@
 
 import { isDevelopment } from '../api/version.js';
 import { bytes } from './dom.js';
+import { folderState } from './folders.js';
 import { GUI_SETTINGS } from './gui-settings.js';
 
 const onOff = (value) => (value === undefined || value === null ? undefined : value ? 'On' : 'Off');
@@ -24,7 +25,7 @@ const DELAY = { 0: 'Disabled', 30: '30 seconds', 300: '5 minutes', 600: '10 minu
 
 // `data` holds the API's answers; any of them can be missing (read only API, older GUI). `host` is the MiSTer's address.
 export function settingsMenu(data, host) {
-  const { info, gui, settings, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, cacheBytes } = data;
+  const { info, gui, settings, folders, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, cacheBytes } = data;
 
   const provider = (id) => credentials?.items.find((item) => item.id === id);
   const field = (id, name) => provider(id)?.fields.find((entry) => entry.id === name);
@@ -68,6 +69,8 @@ export function settingsMenu(data, host) {
     { name: 'Library', rows: [
       does('scan', row('Build game list', 'Search connected drives for games and save a list the menus can load quickly. Run this after adding or removing games.',
         count(library?.files, 'file'), (library?.bySystem ?? []).map((system) => [system.name, count(system.games, 'game')]))),
+      needs('gameFolders', does('folders', row('Game folders', 'Choose where your games are read from, add a mounted network share, and merge a system that is in several folders.',
+        count(folders?.folders?.filter((folder) => folder.enabled).length, 'folder'), folders?.folders?.map((folder) => [folder.path, folder.enabled ? folderState(folder) || 'On' : 'Off'])))),
       does('artwork', row('Prepare box art', 'Download missing covers and make copies sized for each view. Covers already on your drives are kept.',
         missing && library && `${library.games - missing.total} of ${library.games} covered`)),
       needs('missingBoxart', does('missing', row('Missing box art', 'The games none of libretro, TheGamesDB and ScreenScraper.fr had a cover for. Try one or all of them again.',

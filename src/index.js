@@ -18,7 +18,7 @@ const DEFAULT_PORT = 8080;
 const ALLOWED = new Set(Object.keys(createClient({ url: 'http://localhost' })).filter((name) => name !== 'raw'));
 // Reads that only fill the page that asked for them.
 const DROPPABLE = new Set(['games', 'systemGames', 'game', 'gameByUid', 'playlist', 'playlists', 'systems', 'disc', 'gui', 'bios',
-  'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues']);
+  'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues', 'gameFolders']);
 
 let api = null;
 let source = ''; // the MiSTer's address: pictures of two MiSTers are kept apart
@@ -219,13 +219,25 @@ async function retroAchievementsResponse(query) {
     () => badges.run(() => fetchPicture(address)), avatar ? DAY : 90 * DAY));
 }
 
-// art://game/?s=<systemId>&g=<gameId>&size=<size>, art://shot/?s=…&g=…&n=<index>, art://icon/?n=<name>
+// The inserted disc's pictures, by the links of GET /disc. A link changes with the disc and the picture, so it is the key.
+const DISC_LINK = /^\/api\/v1\/disc\/artworks\/(boxart|screenshots\/[1-4])(\?[^#]*)?$/;
+async function discResponse(client, link) {
+  const [, name, query] = DISC_LINK.exec(link ?? '') ?? [];
+  if (!name) return new Response(null, { status: 404 });
+  return pictureResponse(await art.get({ source, game: 'disc', variant: link }, () => covers.run(async () => {
+    const response = await client.raw.discPicture(name, Object.fromEntries(new URLSearchParams(query)));
+    return { type: response.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await response.arrayBuffer()) };
+  }, { droppable: true })));
+}
+
+// art://disc/?u=<link of GET /disc>, art://game/?s=<systemId>&g=<gameId>&size=<size>, art://shot/?s=…&g=…&n=<index>, art://icon/?n=<name>
 // or art://ra/?u=<address at RetroAchievements>
 async function artResponse(request) {
   const { host, searchParams: query } = new URL(request.url);
   const client = api;
   if (!client) return new Response(null, { status: 404 });
   if (host === 'ra') return retroAchievementsResponse(query).catch((error) => new Response(null, { status: error.status || 502 }));
+  if (host === 'disc') return discResponse(client, query.get('u')).catch((error) => new Response(null, { status: error.status || 502 }));
   const size = query.get('size') ?? 'home';
   const ask = () => (host === 'icon'
     ? client.raw.icon(query.get('n'), '9aa4c0')

@@ -18,12 +18,45 @@ It is not an emulator and does not play or stream games. It does not provide gam
 
 - **Browse** all your games by system, arcade, favorites and playlists, with search, filters, box art, screenshots and game details.
 - **Start** games and discs on the MiSTer, and go back to its menu.
+- **Follow** the running game: cover, facts, screenshots and achievements on your screen while you play.
 - **Curate** favorites and playlists (pick an icon, add many games from a list of titles), set covers, rename and delete games.
 - **Add** games and BIOS files from your computer.
-- **Look after** the MiSTer: build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, update and reboot.
+- **Look after** the MiSTer: choose the game folders, build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, update and reboot.
 - **See** your RetroAchievements profile and what your favorites have in common.
 
-This is an early version. It is developed and tried on macOS; Windows and Linux have not been tried.
+This is an early version ([changelog](CHANGELOG.md)). It is developed and tried on macOS; Windows and Linux have not been tried.
+
+## Screenshots
+
+### While a game runs
+
+![The running game over the whole window: box art and makers on the left, title, rating, description and screenshots in the middle, achievements on the right](screenshots/now-playing.png)
+
+![The running game shrunk to a card in the bottom left corner, with box art, title, system and the buttons to enlarge it or close the game](screenshots/now-playing-mini.png)
+
+### Library
+
+| Home | Systems |
+| --- | --- |
+| ![Home](screenshots/home.png) | ![Systems](screenshots/systems.png) |
+
+| All games | Arcade |
+| --- | --- |
+| ![All games with search and filters](screenshots/games.png) | ![Arcade](screenshots/arcade.png) |
+
+| A game | Playlists |
+| --- | --- |
+| ![A game with its details and screenshots](screenshots/game.png) | ![Playlists](screenshots/playlists.png) |
+
+### Disc drive
+
+![The disc in the drive with cover, facts, description and screenshots](screenshots/disc.png)
+
+### Settings
+
+| Settings | Game folders |
+| --- | --- |
+| ![Settings](screenshots/settings.png) | ![Game folders: the drives and added folders, and the choice for a system in two folders](screenshots/game-folders.png) |
 
 ## Requirements
 
@@ -64,7 +97,7 @@ The top bar is the GUI's.
 | Tab | Shows |
 | --- | --- |
 | Profile (far left, your user name) | RetroAchievements points and rank. On the left the latest achievements and the recently played games, on the right the achievements of the chosen one. The full list of a game shows where the API gives it (the game is found in your library by its title); otherwise the ones you earned lately. Only while RetroAchievements is on and an account is signed in. Needs a GUI that has `/profile`. |
-| Disc drive | The disc in the drive, start it, back it up to a USB drive |
+| Disc drive | The disc in the drive with its cover and description, start it, back it up to a USB drive |
 | Home | Search, Recently played (one row, sideways), all Favorites below |
 | Favorites | All favorites |
 | Playlists | Your lists: create, rename, change the icon, delete, add games from a list of titles |
@@ -73,7 +106,19 @@ The top bar is the GUI's.
 | All games | Every game, with search, filters, sorting and a random game |
 | Settings | The GUI's categories and rows (see below) |
 
-Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, achievements, set a cover, rename and delete. While a game runs, the bar at the bottom shows it, with **Back to menu**; it also shows how full the drives are.
+Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, achievements, set a cover, rename and delete. The bar at the bottom shows how full the drives are.
+
+### Game folders
+
+With a GUI that has them, **Settings → Library → Game folders** switches drives on and off, adds or removes folders such as a mounted network share and chooses whether a system found in several folders is merged. After saving, the app offers to build the game list.
+
+### Disc drive
+
+**Start game** and **Check again** are at the top right. With a GUI that hands them out, the Disc page also shows the disc's cover, screenshots, description, year, players and age rating. These are what the MiSTer's own Disc tab has stored, so open that tab once for a new disc.
+
+### While a game runs
+
+The game takes over the window: cover, system, facts, description, screenshots and achievements, also when it was started on the MiSTer itself. The chevron (or **Esc**) shrinks it to a card in the bottom left corner, where the other chevron brings it back. **Close game** asks before it returns the MiSTer to its menu. A game started from the MiSTer's own on-screen menu shows only its core. GUI 0.10.17 and later give the achievements while the game runs, except for arcade games. Older ones cannot look them up then, so the app has the list saved when you look at a game, and a first start may wait a few seconds for it.
 
 Every list has a search field that looks inside that list. Dialogs close with **Esc** or a click outside.
 
@@ -83,7 +128,7 @@ Laid out as in the GUI: categories, rows, and what the focused row does.
 
 | Category | What the app can do there |
 | --- | --- |
-| Library | Build the game list, prepare box art, games without box art, add a game, statistics, organize game versions |
+| Library | Build the game list, game folders, prepare box art, games without box art, add a game, statistics, organize game versions |
 | Game data | Download game info, TheGamesDB and ScreenScraper.fr logins and options, video previews |
 | RetroAchievements | On and off, hardcore mode, account and Web API key |
 | Controllers | Press keys and buttons on the MiSTer, face-button labels, confirm button |

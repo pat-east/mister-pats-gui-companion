@@ -4,7 +4,7 @@ const KEPT = new Set(['systems', 'games', 'systemGames', 'game', 'playlists', 'p
   'library', 'icons', 'keyboard', 'helpTopics', 'bios', 'biosEntry', 'gui', 'guiSettings', 'mister', 'misterSettings', 'credentials']);
 // Reads that are not kept, but change nothing either.
 const HARMLESS = new Set(['info', 'status', 'randomGame', 'resolve', 'achievements', 'disc', 'discBackup', 'controllers', 'uploads', 'storage',
-  'biosCheck', 'job', 'profile', 'misterIni', 'credentialCheck', 'guiUpdate']);
+  'biosCheck', 'job', 'profile', 'misterIni', 'credentialCheck', 'guiUpdate', 'gameFolders']);
 
 export function createReadCache({ maxAgeMs = 60000, now = Date.now } = {}) {
   const answers = new Map();

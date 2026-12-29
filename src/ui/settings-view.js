@@ -10,8 +10,10 @@ import { view, pageHead } from './views.js';
 const CALLS = {
   info: ['info'], settings: ['guiSettings'], gui: ['gui'], mister: ['mister'], systems: ['systems'], playlists: ['playlists'],
   controllers: ['controllers'], credentials: ['credentials'], bios: ['bios', { status: 'problem', required: true }],
-  ini: ['misterSettings'], update: ['guiUpdate'], library: ['library'], missing: ['missingBoxart', { limit: 1 }],
+  ini: ['misterSettings'], update: ['guiUpdate'], folders: ['gameFolders'], library: ['library'], missing: ['missingBoxart', { limit: 1 }],
 };
+// Answers only a newer GUI has: an older one is not asked at all.
+const NEEDS_FEATURE = { folders: 'gameFolders' };
 // Rows that change a GUI setting need the values the MiSTer has now.
 const NEEDS_SETTINGS = ['autoUpdate', 'startTab', 'clockFormat', 'timeZone', 'screensaverDelay', 'screensaverStyle', 'attractSource', 'attractTime'];
 
@@ -96,7 +98,8 @@ export function showSettings() {
     let answered = 0;
     let firstError;
     // One answer that fails (credentials need Allow control) leaves only its own values out.
-    await Promise.all(Object.entries(CALLS).map(async ([key, args]) => {
+    const asked = Object.entries(CALLS).filter(([key]) => !NEEDS_FEATURE[key] || state.features[NEEDS_FEATURE[key]]);
+    await Promise.all(asked.map(async ([key, args]) => {
       try {
         data[key] = await call(...args);
         if (key === 'settings') delete data.settingsError;

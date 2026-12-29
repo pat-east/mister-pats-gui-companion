@@ -106,13 +106,13 @@ export const closeDialogs = () => openDialogs().reverse().forEach((dialog) => di
 document.querySelector('#detail').addEventListener('close', () => document.body.append(node));
 
 // Resolves to true only when the person presses the named button.
-export function confirm(title, text, yes) {
+export function confirm(title, text, yes, kind = 'danger') {
   return new Promise((resolve) => {
     const window_ = sheet(title, el('p', {}, text));
     let answer = false;
     window_.body.append(el('div', { className: 'actions end' },
       el('button', { type: 'button', onclick: () => window_.close() }, 'Cancel'),
-      el('button', { type: 'button', className: 'danger', onclick: () => { answer = true; window_.close(); } }, yes)));
+      el('button', { type: 'button', className: kind, onclick: () => { answer = true; window_.close(); } }, yes)));
     window_.dialog.addEventListener('close', () => resolve(answer));
   });
 }
