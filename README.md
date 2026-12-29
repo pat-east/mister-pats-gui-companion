@@ -28,10 +28,6 @@ This is an early version ([changelog](CHANGELOG.md)). It is developed and tried 
 
 ## Screenshots
 
-### Gamepad
-
-The round button above the right end of the bottom bar opens a gamepad that presses buttons on the MiSTer, labeled as set under **Face-button labels**. It presses a copy of a controller connected to the MiSTer, so that controller's mapping applies; without one it types the keys the GUI reads as buttons, and **Select**, **LT** and **RT** stay off. Each click is one short press: good for menus, not for playing. The large view of a running game has no gamepad.
-
 ### While a game runs
 
 ![The running game over the whole window: box art and makers on the left, title, rating, description and screenshots in the middle, achievements on the right](screenshots/now-playing.png)
@@ -125,6 +121,10 @@ With a GUI that has them, **Settings → Library → Game folders** switches dri
 The game takes over the window: cover, system, facts, description, screenshots and achievements, also when it was started on the MiSTer itself. The chevron (or **Esc**) shrinks it to a card in the bottom left corner, where the other chevron brings it back. **Close game** asks before it returns the MiSTer to its menu. A game started from the MiSTer's own on-screen menu shows only its core. GUI 0.10.17 and later give the achievements while the game runs, except for arcade games. Older ones cannot look them up then, so the app has the list saved when you look at a game, and a first start may wait a few seconds for it.
 
 Every list has a search field that looks inside that list. Dialogs close with **Esc** or a click outside.
+
+### Gamepad
+
+The round button above the right end of the bottom bar opens a gamepad that presses buttons on the MiSTer, labeled as set under **Face-button labels**. It presses a copy of a controller connected to the MiSTer, so that controller's mapping applies; without one it types the keys the GUI reads as buttons, and **Select**, **LT** and **RT** stay off. Each click is one short press: good for menus, not for playing. The large view of a running game has no gamepad.
 
 ### Settings
 
