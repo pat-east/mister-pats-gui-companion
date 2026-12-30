@@ -78,7 +78,7 @@ This is an early version ([changelog](CHANGELOG.md)). It is developed and tried 
 **On your computer:**
 
 ```sh
-git clone git@github.com:pat-east/mister-pats-gui-companion.git
+git clone https://github.com/pat-east/mister-pats-gui-companion.git
 cd mister-pats-gui-companion/src
 npm install
 npm start
