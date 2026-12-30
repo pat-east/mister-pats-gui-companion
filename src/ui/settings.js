@@ -172,7 +172,9 @@ export function settingsMenu(data, host) {
       does('usbBackup', row('Back up to USB', 'Save the settings to a USB drive at the MiSTer.')),
       heading('Help'),
       does('help', row('Help', 'The help pages of the GUI.')),
-      heading('Companion app'),
+    ] },
+    // This app's own settings, not the GUI's.
+    { name: 'Companion', rows: [
       does('fullScreen', row('Full screen', 'Show this app on the whole screen, without the window frame. F11 switches it too. The next start opens the same way.', onOff(fullScreen))),
       does('clearCache', row('Picture cache', 'Covers, screenshots and icons are kept on this computer, so they show at once. Choose this to delete them; they are fetched again when needed.',
         cacheBytes === undefined ? undefined : bytes(cacheBytes))),

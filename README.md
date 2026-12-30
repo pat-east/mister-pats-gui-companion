@@ -143,7 +143,8 @@ Laid out as in the GUI: categories, rows, and what the focused row does.
 | Interface | Which consoles and tabs are shown, start tab, color theme, dark mode, game view and the other look options |
 | Accessibility | Font, font and hint size, high contrast |
 | Updates | Check for and install a newer GUI |
-| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help, full screen, picture cache, disconnect |
+| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help |
+| Companion | This app: full screen, picture cache, disconnect |
 
 Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting and overwriting ask first. The app cannot restart the MiSTer: after an update or a change to `MiSTer.ini`, restart it at the device.
 
@@ -163,13 +164,13 @@ The keyboard works as in the GUI:
 | Ctrl + Left / Right | L1 / R1 | Previous / next tab |
 | 1–9 or F1–F9 | | The n-th tab of the top bar |
 | S | | Search, where there is a search field |
-| F11 | | Full screen on or off, also under Settings → System |
+| F11 | | Full screen on or off, also under Settings → Companion |
 
 On macOS, Ctrl + arrows switch desktops by default and the system takes them before the app. F1–F9 need the **fn** key unless they are set as function keys.
 
 ## Caching
 
-- **Covers, screenshots and playlist icons** are stored on your computer (in the app's data folder, `art-cache`, at most 500 MB) and shown from there. After a week a picture is fetched again; if the MiSTer does not answer, the stored one is shown. **Settings → System → Picture cache** deletes them.
+- **Covers, screenshots and playlist icons** are stored on your computer (in the app's data folder, `art-cache`, at most 500 MB) and shown from there. After a week a picture is fetched again; if the MiSTer does not answer, the stored one is shown. **Settings → Companion → Picture cache** deletes them.
 - **RetroAchievements pictures** (avatar, game pictures, badges) come straight from `media.retroachievements.org`, without the MiSTer's token. They are stored the same way, the avatar for a day and the others for 90 days.
 - **Lists and details** are kept in memory for one minute. Any change made in the app empties that memory. A change made on the MiSTer itself can take a minute to show.
 - The status bar, the disc drive, running jobs and the profile are always asked anew.
