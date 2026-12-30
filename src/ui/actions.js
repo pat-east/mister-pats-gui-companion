@@ -3,6 +3,7 @@ import { button, call, confirm, el, form, sheet, spinner, toast, unwrap } from '
 import { openGameFolders } from './folders.js';
 import { GUI_SETTINGS } from './gui-settings.js';
 import { openJob, poll, progress } from './jobs.js';
+import { openLostGames } from './lost-games.js';
 import { openMisterSettings } from './mister-settings.js';
 import { state } from './state.js';
 import { openBios, openControllers, openHelp, openInstall, openMissingBoxart, openStatistics } from './tools.js';
@@ -70,7 +71,7 @@ export function openUpdate(reload) {
   cancel.hidden = install.hidden = true; // until the MiSTer says there is something to do
   // Installing is the MiSTer's to allow: say how, so nobody is left without a way to update.
   const way = state.control ? null : el('p', { className: 'muted' }, 'To check and install from here, switch on "Allow control" on the MiSTer. Or update on the MiSTer itself under Settings, Updates.');
-  const words = { idle: 'Not checked yet.', checking: 'Checking…', upToDate: 'This is the newest version.', available: 'A newer version is available.', blocked: 'The update cannot be installed.', downloading: 'Downloading…', verifying: 'Checking the download…', installing: 'Installing…', ready: 'Installed. Restart the MiSTer to use it.', failed: 'It did not work.' };
+  const words = { idle: 'Not checked yet.', checking: 'Checking…', upToDate: 'This is the newest version.', available: 'A newer version is available.', blocked: 'The update cannot be installed.', downloading: 'Downloading…', verifying: 'Checking the download…', installing: 'Installing…', ready: 'Installed. Restart the MiSTer at the device to use it.', failed: 'It did not work.' };
   again = poll(window_.dialog, async () => {
     try {
       const update = await call('guiUpdate');
@@ -157,6 +158,7 @@ export function settingsActions(data, { reload, applied, signOut }) {
     install: () => openInstall(),
     folders: () => openGameFolders(reload),
     missing: openMissingBoxart,
+    lost: () => openLostGames(reload),
     statistics: openStatistics,
     playlists: () => state.show('playlists'),
     thegamesdb: () => openCredentials('thegamesdb', reload),
@@ -168,11 +170,6 @@ export function settingsActions(data, { reload, applied, signOut }) {
     bios: openBios,
     misterSettings: openMisterSettings,
     menu: async () => { await call('returnToMenu'); toast('Back to the MiSTer menu.'); },
-    reboot: async () => {
-      if (!(await confirm('Reboot the MiSTer?', 'A running game ends without saving.', 'Reboot'))) return;
-      await call('reboot');
-      toast('The MiSTer restarts.');
-    },
     startTab: gui('Start tab', 'startTab', [['home', 'Home'], ['favorites', 'Favorites'], ['playlists', 'Playlists'], ['systems', 'Consoles'], ['games', 'Games'], ['arcade', 'Arcade']]),
     clockFormat: gui('Time format', 'use24HourClock', [['true', '24-hour'], ['false', '12-hour AM/PM']]),
     timeZone: async () => {
@@ -194,7 +191,7 @@ export function settingsActions(data, { reload, applied, signOut }) {
     restoreBackup: async () => {
       const done = unwrap(await window.mister.restoreBackup());
       if (done?.cancelled) return;
-      toast('Settings restored.');
+      toast(done?.restartRequired ? 'Settings restored. Restart the MiSTer at the device to apply all of them.' : 'Settings restored.');
       reload();
     },
     usbBackup: async () => { await call('backupToUsb'); toast('Saved to the USB drive.'); },

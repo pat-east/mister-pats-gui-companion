@@ -108,9 +108,13 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     gameFolders: () => get('/library/folders'),
     saveGameFolders: (changes) => put('/library/folders', changes),
 
+    // Games whose file is gone or in doubt
+    curation: (query) => get('/library/curation', query),
+    curationTargets: (entryId, query) => get(`/library/curation/${id(entryId)}/targets`, query),
+    locate: (entryId, body) => post(`/library/curation/${id(entryId)}/locate`, body),
+
     // MiSTer
     mister: () => get('/mister'),
-    reboot: () => post('/mister/reboot', { confirm: true }),
     misterIni: () => get('/mister/ini'),
     saveMisterIni: (content, expectedSha256) => put('/mister/ini', { content, expectedSha256 }),
     misterSettings: (section) => get('/mister/settings', { section }),

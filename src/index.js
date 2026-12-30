@@ -18,7 +18,8 @@ const DEFAULT_PORT = 8080;
 const ALLOWED = new Set(Object.keys(createClient({ url: 'http://localhost' })).filter((name) => name !== 'raw'));
 // Reads that only fill the page that asked for them.
 const DROPPABLE = new Set(['games', 'systemGames', 'game', 'gameByUid', 'playlist', 'playlists', 'systems', 'disc', 'gui', 'bios',
-  'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues', 'gameFolders']);
+  'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues', 'gameFolders',
+  'curation', 'curationTargets']);
 
 let api = null;
 let source = ''; // the MiSTer's address: pictures of two MiSTers are kept apart

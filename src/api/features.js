@@ -17,4 +17,5 @@ export const features = (contract = '') => ({
   controllers: section(contract, '/controller') !== '',
   remote: section(contract, '/controller/{controllerId}/press') !== '',
   gameFolders: section(contract, '/library/folders') !== '',
+  lostGames: section(contract, '/library/curation') !== '',
 });

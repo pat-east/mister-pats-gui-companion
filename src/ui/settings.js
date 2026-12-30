@@ -25,7 +25,7 @@ const DELAY = { 0: 'Disabled', 30: '30 seconds', 300: '5 minutes', 600: '10 minu
 
 // `data` holds the API's answers; any of them can be missing (read only API, older GUI). `host` is the MiSTer's address.
 export function settingsMenu(data, host) {
-  const { info, gui, settings, folders, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, cacheBytes } = data;
+  const { info, gui, settings, folders, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, lost, cacheBytes } = data;
 
   const provider = (id) => credentials?.items.find((item) => item.id === id);
   const field = (id, name) => provider(id)?.fields.find((entry) => entry.id === name);
@@ -77,6 +77,8 @@ export function settingsMenu(data, host) {
         count(missing?.total, 'game')))),
       does('playlists', row('Game playlists', 'Make your own lists of games, next to Favorites. Add a game to a list by holding X on it.',
         count(lists?.length, 'list'), lists?.map((list) => [list.name, count(list.count, 'game')]))),
+      needs('lostGames', does('lost', row('Lost games', 'Games whose file was moved or removed. Their favorites, playlist entries and chosen version are kept until you say which file they are now.',
+        count(lost?.total, 'game')))),
       does('install', row('Add a game', 'Send a game file from this computer to the MiSTer.')),
       does('statistics', row('Statistics', 'What your favorites and recently played games have in common.')),
       guiRow('organizeGameVersions'),
@@ -148,7 +150,6 @@ export function settingsMenu(data, host) {
       does('misterSettings', row('All settings', 'Every setting of MiSTer.ini, in groups, with what it does and what is recommended. Listed here: the ones that are set.',
         count(changed?.length, 'setting'), changed?.map((item) => [item.name, item.value]))),
       does('menu', row('Return to MiSTer menu', 'Close this GUI and return to the standard MiSTer menu.')),
-      does('reboot', row('Reboot MiSTer', 'Restart the whole MiSTer system.')),
       heading('Clock'),
       does('clockFormat', row('Time format', 'Choose whether the clock uses 24-hour time or 12-hour time with AM and PM.', settings && (settings.use24HourClock ? '24-hour' : '12-hour AM/PM'))),
       does('timeZone', row('Time zone', 'Choose the local time zone used by the clock and the MiSTer system.', settings && (settings.timeZone || 'System default'))),

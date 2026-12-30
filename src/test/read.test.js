@@ -39,6 +39,28 @@ test('profile answers, or says why not', { skip }, async () => {
   assert.ok(['needsKey', 'loading', 'ready', 'failed'].includes(body.phase));
 });
 
+test('lost games are listed with their possible files, or it says why not', { skip }, async (t) => {
+  let answer;
+  try {
+    answer = await api.curation({ limit: 5 });
+  } catch (error) {
+    if (error.status === 404) return t.skip('this GUI has no curation');
+    assert.equal(error.body?.code, 'database_off');
+    return;
+  }
+  assert.ok(answer.fingerprints.taken <= answer.fingerprints.files);
+  assert.ok(answer.items.length <= 5 && answer.items.length <= answer.total);
+  for (const item of answer.items) {
+    assert.ok(item.entryId && item.path && typeof item.fileId === 'number' && typeof item.userData === 'boolean');
+    assert.ok(['missing', 'offline', 'ambiguous', 'proposal'].includes(item.state));
+    assert.ok(Array.isArray(item.candidates));
+  }
+  if (answer.items.length) {
+    const { items } = await api.curationTargets(answer.items[0].entryId, { limit: 5 });
+    for (const target of items) assert.ok(target.path && typeof target.userData === 'boolean');
+  }
+});
+
 test('a wrong token is refused', { skip }, async () => {
   const stranger = createClient({ url, token: 'WRONG000' });
   await assert.rejects(stranger.systems(), (error) => error instanceof ApiError && [401, 403, 429].includes(error.status));

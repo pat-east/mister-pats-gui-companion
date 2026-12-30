@@ -21,7 +21,7 @@ It is not an emulator and does not play or stream games. It does not provide gam
 - **Follow** the running game: cover, facts, screenshots and achievements on your screen while you play.
 - **Curate** favorites and playlists (pick an icon, add many games from a list of titles), set covers, rename and delete games.
 - **Add** games and BIOS files from your computer.
-- **Look after** the MiSTer: choose the game folders, build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, update and reboot.
+- **Look after** the MiSTer: choose the game folders, build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, and update.
 - **See** your RetroAchievements profile and what your favorites have in common.
 
 This is an early version ([changelog](CHANGELOG.md)). It is developed and tried on macOS; Windows and Linux have not been tried.
@@ -72,7 +72,7 @@ This is an early version ([changelog](CHANGELOG.md)). It is developed and tried 
 | Switch on the MiSTer | What the app can then do |
 | --- | --- |
 | Enable API | Browse, search, look at details and settings |
-| Allow control | Also start games and discs, change playlists and settings, set covers, run the library jobs, press controller buttons, update and reboot |
+| Allow control | Also start games and discs, change playlists and settings, set covers, run the library jobs, press controller buttons, update |
 | Allow managing games | Also install, rename and delete game files and BIOS files |
 
 **On your computer:**
@@ -112,6 +112,10 @@ Click a game for its details and screenshots. From there you can start it (with 
 
 With a GUI that has them, **Settings → Library → Game folders** switches drives on and off, adds or removes folders such as a mounted network share and chooses whether a system found in several folders is merged. After saving, the app offers to build the game list.
 
+### Lost games
+
+When a game's file is moved or removed, a GUI that works from its database keeps the game's favorites, playlist entries and chosen version. **Settings → Library → Lost games** lists these games. Where the MiSTer suggests a file, one click and a confirmation repair the game; otherwise open it, pick one of the possible files or search for it. Nothing is assigned without you. Games on a drive that is not connected only need the drive.
+
 ### Disc drive
 
 **Start game** and **Check again** are at the top right. With a GUI that hands them out, the Disc page also shows the disc's cover, screenshots, description, year, players and age rating. These are what the MiSTer's own Disc tab has stored, so open that tab once for a new disc.
@@ -132,16 +136,16 @@ Laid out as in the GUI: categories, rows, and what the focused row does.
 
 | Category | What the app can do there |
 | --- | --- |
-| Library | Build the game list, game folders, prepare box art, games without box art, add a game, statistics, organize game versions |
+| Library | Build the game list, game folders, prepare box art, games without box art, lost games, add a game, statistics, organize game versions |
 | Game data | Download game info, TheGamesDB and ScreenScraper.fr logins and options, video previews |
 | RetroAchievements | On and off, hardcore mode, account and Web API key |
 | Controllers | Press keys and buttons on the MiSTer, face-button labels, confirm button |
 | Interface | Which consoles and tabs are shown, start tab, color theme, dark mode, game view and the other look options |
 | Accessibility | Font, font and hint size, high contrast |
 | Updates | Check for and install a newer GUI |
-| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, reboot, settings backup and restore, help, picture cache, disconnect |
+| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help, picture cache, disconnect |
 
-Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting, rebooting and overwriting ask first.
+Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting and overwriting ask first. The app cannot restart the MiSTer: after an update or a change to `MiSTer.ini`, restart it at the device.
 
 The keyboard works as in the GUI:
 

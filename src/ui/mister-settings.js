@@ -2,6 +2,9 @@
 import { button, call, el, form, sheet, spinner, failed, toast } from './dom.js';
 import { state } from './state.js';
 
+// The app cannot restart the MiSTer, and the change has to be kept on its screen (openapi.yaml, PUT /mister/ini).
+const RESTART = 'Saved to MiSTer.ini. Restart the MiSTer at the device, then press A on its screen within 30 seconds to keep the change.';
+
 export function openMisterSettings() {
   let section; // empty is the settings for every core
   const window_ = sheet('MiSTer settings', spinner('Reading MiSTer.ini.'));
@@ -34,7 +37,7 @@ export function openMisterSettings() {
     if (!values) return;
     const empty = values.value === unset || values.value === '';
     await call('changeMisterSettings', [empty ? { key: item.key, unset: true } : { key: item.key, value: values.value }], section);
-    toast('Written to MiSTer.ini. It takes effect after a restart.');
+    toast(RESTART);
     load();
   }
 
@@ -49,7 +52,7 @@ export function openMisterSettings() {
     sections.addEventListener('change', () => { section = sections.value || undefined; load(); });
 
     const pending = data.pending?.state && data.pending.state !== 'none'
-      ? el('p', { className: 'warn' }, { savedNotRestarted: 'Changes are saved and wait for a restart.', confirming: `Keep the change on the MiSTer: ${data.pending.secondsLeft} seconds left.`, expired: 'The time ran out; the old settings come back.' }[data.pending.state])
+      ? el('p', { className: 'warn' }, { savedNotRestarted: RESTART, confirming: `Keep the change on the MiSTer: ${data.pending.secondsLeft} seconds left.`, expired: 'The time ran out; the old settings come back.' }[data.pending.state])
       : '';
 
     window_.body.replaceChildren(
@@ -75,7 +78,7 @@ export function openMisterSettings() {
       'A wrong value can leave the MiSTer without a picture. The MiSTer keeps the old file until you confirm the new one.');
     if (!values || values.content === file.content) return;
     await call('saveMisterIni', values.content, file.sha256);
-    toast('Written to MiSTer.ini. It takes effect after a restart.');
+    toast(RESTART);
     load();
   }
 

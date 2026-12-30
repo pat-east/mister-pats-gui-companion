@@ -11,9 +11,10 @@ const CALLS = {
   info: ['info'], settings: ['guiSettings'], gui: ['gui'], mister: ['mister'], systems: ['systems'], playlists: ['playlists'],
   controllers: ['controllers'], credentials: ['credentials'], bios: ['bios', { status: 'problem', required: true }],
   ini: ['misterSettings'], update: ['guiUpdate'], folders: ['gameFolders'], library: ['library'], missing: ['missingBoxart', { limit: 1 }],
+  lost: ['curation', { limit: 1 }],
 };
 // Answers only a newer GUI has: an older one is not asked at all.
-const NEEDS_FEATURE = { folders: 'gameFolders' };
+const NEEDS_FEATURE = { folders: 'gameFolders', lost: 'lostGames' };
 // Rows that change a GUI setting need the values the MiSTer has now.
 const NEEDS_SETTINGS = ['autoUpdate', 'startTab', 'clockFormat', 'timeZone', 'screensaverDelay', 'screensaverStyle', 'attractSource', 'attractTime'];
 

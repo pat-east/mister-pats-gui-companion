@@ -32,7 +32,7 @@ export async function refreshVersion() {
   const slot = document.querySelector('#gui-version');
   if (!slot) return;
   state.version = update.currentVersion ?? state.version;
-  const news = update.phase === 'ready' ? 'Restart the MiSTer to finish the update'
+  const news = update.phase === 'ready' ? 'Restart the MiSTer at the device to finish the update'
     : BUSY.includes(update.phase) ? 'Updating…'
       : update.canInstall && update.latestVersion ? `Update ${update.latestVersion} available` : '';
   paint(slot, news);

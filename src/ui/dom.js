@@ -112,7 +112,7 @@ document.querySelector('#detail').addEventListener('close', () => document.body.
 // Resolves to true only when the person presses the named button.
 export function confirm(title, text, yes, kind = 'danger') {
   return new Promise((resolve) => {
-    const window_ = sheet(title, el('p', {}, text));
+    const window_ = sheet(title, el('p', { className: 'confirm-text' }, text));
     let answer = false;
     window_.body.append(el('div', { className: 'actions end' },
       el('button', { type: 'button', onclick: () => window_.close() }, 'Cancel'),
