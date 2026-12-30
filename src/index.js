@@ -39,6 +39,8 @@ const connectionFile = () => join(app.getPath('userData'), 'connection.json');
 
 // How the window was left, so a full screen comes back after a restart.
 const windowFile = () => join(app.getPath('userData'), 'window.json');
+// Either option starts on the whole screen, for this start only: what was remembered stays.
+const askedFullScreen = ['--full-screen', '--kiosk'].some((option) => process.argv.includes(option));
 function leftFullScreen() {
   try {
     return JSON.parse(readFileSync(windowFile(), 'utf8')).fullScreen === true;
@@ -84,6 +86,11 @@ function failure(error) {
 }
 
 ipcMain.handle('connection:load', loadConnection);
+// Logging out: the address stays, so only the token has to be typed again.
+ipcMain.handle('connection:forgetToken', async () => {
+  const { address } = await loadConnection();
+  if (address) await saveConnection(address, '');
+});
 
 ipcMain.handle('connection:open', async (_event, { address, token, remember }) => {
   try {
@@ -293,7 +300,7 @@ function createWindow() {
     backgroundColor: '#0b0d14',
     title: "MiSTer Pat's GUI Companion",
     // Only ever true: `false` would take the full-screen button away on macOS.
-    ...(leftFullScreen() ? { fullscreen: true } : {}),
+    ...(askedFullScreen || leftFullScreen() ? { fullscreen: true } : {}),
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });
   window.setMenuBarVisibility(false);
@@ -305,7 +312,7 @@ function createWindow() {
   });
   const changed = (on) => () => {
     window.webContents.send('window:fullScreen', on);
-    writeFile(windowFile(), JSON.stringify({ fullScreen: on })).catch(() => {}); // not worth a message
+    if (!askedFullScreen) writeFile(windowFile(), JSON.stringify({ fullScreen: on })).catch(() => {}); // not worth a message
   };
   window.on('enter-full-screen', changed(true));
   window.on('leave-full-screen', changed(false));

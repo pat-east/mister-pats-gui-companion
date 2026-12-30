@@ -84,9 +84,11 @@ npm install
 npm start
 ```
 
+To start on the whole screen, use `npm start -- --full-screen` (or `--kiosk`, which does the same and locks nothing). It applies to that start only and leaves the remembered setting as it is. F11 still switches back.
+
 Enter the MiSTer's IP address and the token. The port is 8080 unless you changed it; then enter `address:port`. Spaces and upper or lower case in the token do not matter.
 
-With **Remember this MiSTer** ticked, the next start connects on its own. The start page only shows when that does not work, or after **Disconnect**.
+With **Remember this MiSTer** ticked, the next start connects on its own. The start page only shows when that does not work, or after **Settings → Companion → Log out**, which also forgets the token on this computer.
 
 The token is new every time the API is switched on, so enter it again after that.
 
@@ -144,7 +146,7 @@ Laid out as in the GUI: categories, rows, and what the focused row does.
 | Accessibility | Font, font and hint size, high contrast |
 | Updates | Check for and install a newer GUI |
 | System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help |
-| Companion | This app: full screen, picture cache, disconnect |
+| Companion | This app: full screen, clear cache, log out |
 
 Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting and overwriting ask first. The app cannot restart the MiSTer: after an update or a change to `MiSTer.ini`, restart it at the device.
 
@@ -170,7 +172,7 @@ On macOS, Ctrl + arrows switch desktops by default and the system takes them bef
 
 ## Caching
 
-- **Covers, screenshots and playlist icons** are stored on your computer (in the app's data folder, `art-cache`, at most 500 MB) and shown from there. After a week a picture is fetched again; if the MiSTer does not answer, the stored one is shown. **Settings → Companion → Picture cache** deletes them.
+- **Covers, screenshots and playlist icons** are stored on your computer (in the app's data folder, `art-cache`, at most 500 MB) and shown from there. After a week a picture is fetched again; if the MiSTer does not answer, the stored one is shown. **Settings → Companion → Clear cache** deletes them.
 - **RetroAchievements pictures** (avatar, game pictures, badges) come straight from `media.retroachievements.org`, without the MiSTer's token. They are stored the same way, the avatar for a day and the others for 90 days.
 - **Lists and details** are kept in memory for one minute. Any change made in the app empties that memory. A change made on the MiSTer itself can take a minute to show.
 - The status bar, the disc drive, running jobs and the profile are always asked anew.

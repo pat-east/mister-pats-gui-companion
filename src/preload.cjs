@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('mister', {
   loadConnection: () => ipcRenderer.invoke('connection:load'),
   connect: (connection) => ipcRenderer.invoke('connection:open', connection),
+  forgetToken: () => ipcRenderer.invoke('connection:forgetToken'),
   disconnect: () => ipcRenderer.invoke('connection:close'),
   drop: () => ipcRenderer.invoke('api:drop'),
   call: (name, ...args) => ipcRenderer.invoke('api', name, args),

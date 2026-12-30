@@ -145,7 +145,12 @@ export function settingsActions(data, { reload, applied, signOut }) {
   return {
     ...Object.fromEntries(Object.keys(GUI_SETTINGS).map((key) => [`set:${key}`, change(key)])),
     consoles: () => openConsoles(data, applied),
-    disconnect: signOut,
+    logout: async () => {
+      if (!(await confirm('Log out?', 'The access token is removed from this computer. To come back, enter the token shown on the MiSTer.', 'Log out', 'primary'))) return;
+      await window.mister.forgetToken();
+      document.querySelector('#token').value = '';
+      signOut();
+    },
     fullScreen: () => window.mister.toggleFullScreen(),
     clearCache: async () => {
       await window.mister.clearCache();

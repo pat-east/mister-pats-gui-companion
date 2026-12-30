@@ -114,7 +114,7 @@ function showLogin(message = '') {
 function showForm(message = '') {
   $('#splash').hidden = true;
   $('#login-form').hidden = false;
-  $(message || $('#token').value ? '#token' : '#address').focus();
+  $(message || $('#address').value ? '#token' : '#address').focus();
   $('#login-error').textContent = message;
 }
 

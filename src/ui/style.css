@@ -47,6 +47,8 @@ button.primary { background: var(--accent); color: #04101f; font-weight: 700; }
 #login form { width: 360px; display: flex; flex-direction: column; gap: 14px; }
 #login h1 { text-align: center; }
 #login p { margin: 0; color: var(--muted); }
+#login .menu-path { display: block; width: fit-content; margin: 8px auto 0; padding: 6px 14px; border-radius: 8px; background: var(--surface-hi); color: var(--text); font-weight: 700; }
+#login p:has(.menu-path) { text-align: center; }
 #login .error { color: #ff8f8f; }
 #login label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
 #login label.check { flex-direction: row; align-items: center; }
