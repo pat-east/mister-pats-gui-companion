@@ -1,7 +1,7 @@
 // Playlists: the built-in ones and the user's own, which can be made, changed and filled here.
 import { button, call, confirm, el, failed, form, icon, sheet, skeletonGrid, spinner, toast } from './dom.js';
 import { state } from './state.js';
-import { PAGE, view, gameList, gamesOfList, listTile, loadPage, pageHead } from './views.js';
+import { PAGE, view, gameList, gamesOfList, listTile, loadPage, onHoldX, pageHead, sameGame } from './views.js';
 
 const needsControl = () => (state.control ? {} : { disabled: true, title: 'Needs "Allow control" on the MiSTer' });
 
@@ -27,20 +27,26 @@ async function allGames(playlistId) {
 // The API has no search inside a playlist, so the app reads the whole list once and looks through it.
 function findInPlaylist(playlistId) {
   let all;
-  return async (q, offset) => {
+  const find = async (q, offset) => {
     all ??= allGames(playlistId).catch((error) => { all = undefined; throw error; });
     const found = (await all).filter((game) => matches(game, q));
     return { items: found.slice(offset, offset + PAGE), total: found.length };
   };
+  find.forget = (gone) => { all = all?.then((games) => games.filter((game) => !sameGame(game, gone))); };
+  return find;
 }
 
 function showPlaylist(list) {
   const own = !list.builtIn;
-  view.removeFromList = own ? async (game, tile) => {
+  const find = list.id === 'favorites' ? (q, offset) => call('games', { favorite: true, q, offset, limit: PAGE }) : findInPlaylist(list.id);
+  const takeOut = async (game) => {
     await call('setInPlaylist', list.id, game.systemId, game.gameId, false);
-    tile.remove();
+    find.forget(game);
+    for (const grid of view.querySelectorAll('.game-list')) grid.drop(game);
     toast(`${game.title} is out of ${list.name}.`);
-  } : null;
+  };
+  takeOut.listName = list.name; // for the game dialog's menu
+  onHoldX(own ? takeOut : null);
   gameList({
     title: list.name,
     placeholder: `Search ${list.name}`,
@@ -55,7 +61,7 @@ function showPlaylist(list) {
       }, { className: 'danger', ...needsControl() })) : null,
     list: (offset, limit = PAGE) => gamesOfList(list.id, { offset, limit }),
     favorites: list.id === 'favorites',
-    find: list.id === 'favorites' ? (q, offset) => call('games', { favorite: true, q, offset, limit: PAGE }) : findInPlaylist(list.id),
+    find,
   });
 }
 
@@ -127,7 +133,7 @@ export const showPlaylists = () => loadPage({
   skeleton: skeletonGrid(6),
   load: () => call('playlists'),
   render: ({ items }) => {
-    view.removeFromList = null;
+    onHoldX(null);
     view.replaceChildren(pageHead('Playlists').head,
       el('div', { className: 'toolbar' },
         button([icon('plus-lg'), ' New playlist'], async () => { if (await createPlaylist()) state.show('playlists'); }, needsControl()),

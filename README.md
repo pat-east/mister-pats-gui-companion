@@ -24,7 +24,7 @@ It is not an emulator and does not play or stream games. It does not provide gam
 - **Look after** the MiSTer: choose the game folders, build the game list, fetch box art and game info, change the GUI's settings and `MiSTer.ini`, back up and restore, and update.
 - **See** your RetroAchievements profile and what your favorites have in common.
 
-This is an early version ([changelog](CHANGELOG.md)). It is developed and tried on macOS; Windows and Linux have not been tried.
+This is an early version ([changelog](CHANGELOG.md)). It is developed on macOS and also runs on Windows 11 and Linux (GNOME).
 
 ## Screenshots
 
@@ -108,7 +108,7 @@ The top bar is the GUI's.
 | All games | Every game, with search, filters, sorting and a random game |
 | Settings | The GUI's categories and rows (see below) |
 
-Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, achievements, set a cover, rename and delete. The bar at the bottom shows how full the drives are.
+Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, remove from the playlist you opened it from, achievements, set a cover, rename and delete. The bar at the bottom shows how full the drives are.
 
 ### Game folders
 

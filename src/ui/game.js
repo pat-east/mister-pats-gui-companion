@@ -3,7 +3,7 @@ import { achievementRow, act, bone, button, call, confirm, el, failed, form, ico
 import { createPlaylist } from './playlists.js';
 import { otherGame } from './ra-match.js';
 import { state } from './state.js';
-import { cover, favoriteChanged } from './views.js';
+import { cover, favoriteChanged, sameGame, view } from './views.js';
 
 const dialog = document.querySelector('#detail');
 
@@ -110,8 +110,15 @@ function render(detail) {
   const star = starButton(detail);
 
   const manage = state.manage ? {} : { disabled: true, title: 'Needs "Allow managing games" on the MiSTer' };
+  // In a list of one's own the mouse needs its way out too, not only holding X.
+  const takeOut = view.removeFromList;
+  const listed = takeOut && [...view.querySelectorAll('.game-list .tile')].some((node) => node.game && sameGame(node.game, detail));
   const more = moreMenu([
     ['bookmark-plus', 'Add to playlist', () => choosePlaylist(detail), { disabled: !state.control }],
+    ...(listed ? [['bookmark-dash', `Remove from ${takeOut.listName}`, async () => {
+      dialog.close(); // first, so the focus is back on the tile and moves on from there
+      await takeOut(detail);
+    }, { disabled: !state.control }]] : []),
     ['trophy', 'Achievements', () => showAchievements(detail)],
     ['image', 'Set cover', async () => {
       toast('Choose a picture. Sending it can take a moment.');

@@ -6,6 +6,13 @@ import { systemIcon } from './system-icons.js';
 export const view = document.querySelector('#view');
 export const PAGE = 60;
 
+// What holding X does on this page: `remove` takes a game out of a list of one's own; without it X marks favorites.
+// The key hint at the bottom says which.
+export function onHoldX(remove) {
+  view.removeFromList = remove;
+  document.querySelector('#hint-x').textContent = remove ? 'Remove' : 'Favorite';
+}
+
 export function cover(game, size = 'home') {
   const box = el('span', { className: 'cover' }, icon('controller'));
   const img = el('img', {
@@ -67,7 +74,7 @@ export async function gamesOfList(playlistId, query) {
   return (await call('playlist', playlistId, query)).games;
 }
 
-const sameGame = (a, b) => a.systemId === b.systemId && a.gameId === b.gameId;
+export const sameGame = (a, b) => a.systemId === b.systemId && a.gameId === b.gameId;
 
 // A favorite was set or removed: stars on screen follow, and lists of the favorites are read again.
 export async function favoriteChanged(game, on) {
@@ -88,6 +95,7 @@ export function pagedGrid(load, onTotal, { favorites = false } = {}) {
   const wrap = el('div', {}, status, grid, more);
   let offset = 0;
   let busy = false;
+  let shown; // the last answer, for its count
   const next = async () => {
     if (busy) return;
     busy = true;
@@ -100,6 +108,7 @@ export function pagedGrid(load, onTotal, { favorites = false } = {}) {
       status.replaceChildren();
       for (const node of placeholders) node.remove();
       offset += page.items.length;
+      shown = page;
       grid.append(...page.items.map(gameTile));
       onTotal?.(page);
       more.hidden = offset >= page.total || page.items.length === 0;
@@ -112,8 +121,23 @@ export function pagedGrid(load, onTotal, { favorites = false } = {}) {
     }
   };
   more.addEventListener('click', next);
+  // A game left the list: its tile goes and the count follows, without reading the list again.
+  wrap.drop = (game) => {
+    if (!shown) return;
+    const tile = [...grid.children].find((node) => node.game && sameGame(node.game, game));
+    if (tile) {
+      const neighbor = tile === document.activeElement && (tile.nextElementSibling ?? tile.previousElementSibling);
+      tile.remove();
+      offset--;
+      neighbor?.focus?.();
+    }
+    shown = { ...shown, total: shown.total - 1 };
+    onTotal?.(shown);
+    if (shown.total === 0) grid.replaceChildren(el('p', { className: 'muted' }, 'No games here.'));
+  };
+  wrap.classList.add('game-list');
   if (favorites) {
-    wrap.className = 'favorite-list';
+    wrap.classList.add('favorite-list');
     wrap.reload = async () => {
       const page = await load(0, Math.min(200, Math.max(offset, PAGE)));
       const before = [...grid.querySelectorAll('.tile')];

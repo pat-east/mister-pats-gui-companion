@@ -11,7 +11,7 @@ import { offerRemote } from './remote.js';
 import { showSettings } from './settings-view.js';
 import { state } from './state.js';
 import { refreshVersion, versionSlot } from './update-hint.js';
-import { view } from './views.js';
+import { onHoldX, view } from './views.js';
 
 const $ = (selector) => document.querySelector(selector);
 const dialog = $('#detail');
@@ -36,7 +36,7 @@ async function show(tab) {
   for (const button of $('#tabs').children) button.toggleAttribute('aria-current', button.dataset.tab === tab);
   $('#profile-tab').toggleAttribute('aria-current', tab === 'profile');
   view.replaceChildren();
-  view.removeFromList = null; // set by a list of one's own
+  onHoldX(null); // a list of one's own changes it
   view.scrollTop = 0;
   await window.mister.drop(); // requests of the tab left behind that have not started yet
   await TABS.find(([id]) => id === tab)[3]();
