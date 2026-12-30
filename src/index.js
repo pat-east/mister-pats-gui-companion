@@ -1,5 +1,6 @@
 // Electron main process. All HTTP happens here: the API sends no CORS headers, and the token never reaches the page.
 import { app, BrowserWindow, dialog, ipcMain, protocol, safeStorage, shell } from 'electron';
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +36,16 @@ const DAY = 24 * 60 * 60 * 1000;
 protocol.registerSchemesAsPrivileged([{ scheme: 'art', privileges: { standard: true, secure: true } }]);
 
 const connectionFile = () => join(app.getPath('userData'), 'connection.json');
+
+// How the window was left, so a full screen comes back after a restart.
+const windowFile = () => join(app.getPath('userData'), 'window.json');
+function leftFullScreen() {
+  try {
+    return JSON.parse(readFileSync(windowFile(), 'utf8')).fullScreen === true;
+  } catch {
+    return false;
+  }
+}
 
 async function loadConnection() {
   try {
@@ -128,6 +139,15 @@ ipcMain.handle('api', async (_event, name, args) => {
 
 // Files. The paths come only from the system's own file dialogs, never from the page.
 const windowOf = (event) => BrowserWindow.fromWebContents(event.sender);
+
+ipcMain.handle('window:isFullScreen', (event) => windowOf(event).isFullScreen());
+// Answers with what was asked for: some window managers take a moment to get there.
+ipcMain.handle('window:toggleFullScreen', (event) => {
+  const window = windowOf(event);
+  const on = !window.isFullScreen();
+  window.setFullScreen(on);
+  return on;
+});
 async function chooseFile(event, title, filters) {
   const { canceled, filePaths } = await dialog.showOpenDialog(windowOf(event), { title, filters, properties: ['openFile'] });
   return canceled ? null : filePaths[0];
@@ -272,9 +292,23 @@ function createWindow() {
     minHeight: 600,
     backgroundColor: '#0b0d14',
     title: "MiSTer Pat's GUI Companion",
+    // Only ever true: `false` would take the full-screen button away on macOS.
+    ...(leftFullScreen() ? { fullscreen: true } : {}),
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });
   window.setMenuBarVisibility(false);
+  // F11 on every system; preventDefault keeps the hidden menu from switching a second time.
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.key !== 'F11' || input.type !== 'keyDown') return;
+    event.preventDefault();
+    if (!input.isAutoRepeat) window.setFullScreen(!window.isFullScreen());
+  });
+  const changed = (on) => () => {
+    window.webContents.send('window:fullScreen', on);
+    writeFile(windowFile(), JSON.stringify({ fullScreen: on })).catch(() => {}); // not worth a message
+  };
+  window.on('enter-full-screen', changed(true));
+  window.on('leave-full-screen', changed(false));
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.loadURL(pathToFileURL(join(here, 'ui', 'index.html')).href);

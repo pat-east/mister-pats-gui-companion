@@ -146,6 +146,7 @@ export function settingsActions(data, { reload, applied, signOut }) {
     ...Object.fromEntries(Object.keys(GUI_SETTINGS).map((key) => [`set:${key}`, change(key)])),
     consoles: () => openConsoles(data, applied),
     disconnect: signOut,
+    fullScreen: () => window.mister.toggleFullScreen(),
     clearCache: async () => {
       await window.mister.clearCache();
       state.artRevision++;

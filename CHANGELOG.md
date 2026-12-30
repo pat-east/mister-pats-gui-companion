@@ -19,6 +19,7 @@ The first version of the companion, for MiSTer Pat's GUI with the HTTP API, vers
 - **Favorites and playlists.** Create, rename, pick an icon, add many games from a list of titles.
 - **Game files.** Set covers, rename and delete games, add games and BIOS files from your computer.
 - **Disc drive.** Start the disc or back it up to a USB drive; its cover, screenshots, description, year, players and age rating where the MiSTer hands them out.
+- **Full screen** with F11 or Settings -> System -> Full screen; the next start opens the same way. On Linux the app shows no scroll bars.
 - **Lost games.** Settings -> Library -> Lost games lists games whose file was moved or removed and lets you say which file each one is now, so favorites, playlist entries and the chosen version follow. Needs a GUI that works from its database.
 - **Game folders.** Settings -> Library -> Game folders: switch drives on and off, add a mounted network share, merge a system that is in several folders.
 - **Settings and tools.** The GUI's categories and rows: build the game list, box art and game info, GUI settings, `MiSTer.ini`, BIOS check, controllers, backup and restore, and update. After an update or a `MiSTer.ini` change the app asks you to restart the MiSTer at the device.

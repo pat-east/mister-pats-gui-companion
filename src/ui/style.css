@@ -385,6 +385,9 @@ footer.has-mini { grid-template-columns: minmax(0, 480px) 1fr auto; padding-left
 .add-folder { display: flex; gap: 8px; }
 .add-folder input { flex: 1; min-width: 0; }
 .add-folder button { flex: none; }
+/* Linux: no scroll bars. Wheel, touchpad and arrow keys scroll as before. */
+.linux ::-webkit-scrollbar { display: none; }
+
 /* Lost games. Paths are long: they wrap, and can be selected. */
 .sheet-body section h2 { margin: 18px 0 8px; font-size: 18px; }
 .lost { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--surface-hi); }

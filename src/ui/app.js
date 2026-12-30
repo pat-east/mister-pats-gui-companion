@@ -80,6 +80,17 @@ function clock() {
   $('#date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 clock();
+
+// GNOME draws scroll bars that stay; the lists scroll without them (style.css).
+document.documentElement.classList.toggle('linux', navigator.userAgent.includes('Linux'));
+
+const fullScreen = (on) => {
+  state.fullScreen = on;
+  document.dispatchEvent(new Event('full-screen'));
+};
+window.mister.onFullScreen(fullScreen);
+window.mister.isFullScreen().then(fullScreen);
+
 setInterval(clock, 10000);
 // The GUI looks for releases itself after its start; this only reads what it found.
 setInterval(() => document.hidden || $('#shell').hidden || refreshVersion(), 10 * 60 * 1000);

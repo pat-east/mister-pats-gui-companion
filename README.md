@@ -143,7 +143,7 @@ Laid out as in the GUI: categories, rows, and what the focused row does.
 | Interface | Which consoles and tabs are shown, start tab, color theme, dark mode, game view and the other look options |
 | Accessibility | Font, font and hint size, high contrast |
 | Updates | Check for and install a newer GUI |
-| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help, picture cache, disconnect |
+| System | BIOS files, all MiSTer.ini settings and the file itself, clock, screensaver, return to menu, settings backup and restore, help, full screen, picture cache, disconnect |
 
 Only what the MiSTer's API offers is listed, so an older GUI shows fewer rows. The options change the GUI on the MiSTer, not the look of this app. Deleting and overwriting ask first. The app cannot restart the MiSTer: after an update or a change to `MiSTer.ini`, restart it at the device.
 
@@ -163,6 +163,7 @@ The keyboard works as in the GUI:
 | Ctrl + Left / Right | L1 / R1 | Previous / next tab |
 | 1–9 or F1–F9 | | The n-th tab of the top bar |
 | S | | Search, where there is a search field |
+| F11 | | Full screen on or off, also under Settings → System |
 
 On macOS, Ctrl + arrows switch desktops by default and the system takes them before the app. F1–F9 need the **fn** key unless they are set as function keys.
 
@@ -189,6 +190,22 @@ On macOS, Ctrl + arrows switch desktops by default and the system takes them bef
 | A button is greyed out | Switch **Allow control** (or **Allow managing games**) on, then connect again. |
 | The GUI did not answer in time | Some things, such as the disc drive, the profile and most settings, need the menu GUI on screen. Go back to the menu and try again. |
 | A list takes long | The MiSTer is a small computer. The app shows how long it has been waiting. |
+
+### Linux: Electron does not install
+
+`npm start` stops with `Electron failed to install correctly`, or with `Illegal instruction` (in German: `Ungültiger Maschinenbefehl`). Unpack the downloaded Electron with your system's `unzip` instead. In the `src` folder:
+
+```sh
+rm -rf node_modules/electron/dist
+unzip -q "$(find ~/.cache/electron -name 'electron-v*.zip' | head -1)" -d node_modules/electron/dist
+printf electron > node_modules/electron/path.txt
+./node_modules/electron/dist/electron --version; echo "Exit: $?"
+```
+
+If it prints a version and `Exit: 0`, start the app with `npm start`. Run these lines again if `node_modules` is installed anew.
+
+- `unzip` finds no file: the download did not finish. Run `npx install-electron --no` and read the error it shows, then try the lines above again.
+- `Illegal instruction` again: Electron itself does not run on this processor.
 
 ## Development
 

@@ -18,6 +18,10 @@ const NEEDS_FEATURE = { folders: 'gameFolders', lost: 'lostGames' };
 // Rows that change a GUI setting need the values the MiSTer has now.
 const NEEDS_SETTINGS = ['autoUpdate', 'startTab', 'clockFormat', 'timeZone', 'screensaverDelay', 'screensaverStyle', 'attractSource', 'attractTime'];
 
+// F11 switches it behind the page's back; the open tab draws its row again.
+let repaint = () => {};
+document.addEventListener('full-screen', () => repaint());
+
 export function showSettings() {
   const data = {};
   let loading = true;
@@ -63,6 +67,7 @@ export function showSettings() {
 
   // Draws the open category again, leaving focus and scrolling where they are.
   function paint() {
+    data.fullScreen = state.fullScreen;
     const menu = settingsMenu(data, state.host);
     // A category the MiSTer has nothing for (an older GUI) is not offered.
     const offered = menu.filter((entry) => visible(entry.rows).length);
@@ -128,6 +133,7 @@ export function showSettings() {
     if (box.isConnected) await read();
   }
 
+  repaint = () => box.isConnected && paint();
   categories.append(...settingsMenu(data, state.host).map(({ name }) =>
     el('button', { type: 'button', className: 'setting category', onfocus: () => select(name), onclick: () => select(name) }, name)));
   view.replaceChildren(pageHead('Settings').head, box);

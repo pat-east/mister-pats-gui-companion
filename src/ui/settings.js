@@ -25,7 +25,7 @@ const DELAY = { 0: 'Disabled', 30: '30 seconds', 300: '5 minutes', 600: '10 minu
 
 // `data` holds the API's answers; any of them can be missing (read only API, older GUI). `host` is the MiSTer's address.
 export function settingsMenu(data, host) {
-  const { info, gui, settings, folders, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, lost, cacheBytes } = data;
+  const { info, gui, settings, folders, update, library, credentials, controllers, mister, bios, systems, playlists, ini, missing, lost, cacheBytes, fullScreen } = data;
 
   const provider = (id) => credentials?.items.find((item) => item.id === id);
   const field = (id, name) => provider(id)?.fields.find((entry) => entry.id === name);
@@ -173,6 +173,7 @@ export function settingsMenu(data, host) {
       heading('Help'),
       does('help', row('Help', 'The help pages of the GUI.')),
       heading('Companion app'),
+      does('fullScreen', row('Full screen', 'Show this app on the whole screen, without the window frame. F11 switches it too. The next start opens the same way.', onOff(fullScreen))),
       does('clearCache', row('Picture cache', 'Covers, screenshots and icons are kept on this computer, so they show at once. Choose this to delete them; they are fetched again when needed.',
         cacheBytes === undefined ? undefined : bytes(cacheBytes))),
       does('disconnect', row('Disconnect', 'Go back to the start page, to connect to another MiSTer or enter a new token.')),
