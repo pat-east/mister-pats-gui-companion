@@ -37,6 +37,8 @@ test('a route the contract does not list is not offered', () => {
   assert.equal(features('paths:\n  /api/v1/library/curation/{entryId}/refs/screenscraper:\n    put:\n').gameReference, true);
   assert.equal(features('paths:\n  /api/v1/library/curation/{entryId}/refs/screenscraper:\n    put:\n').gameRefresh, false);
   assert.equal(features('paths:\n  /api/v1/library/curation/{entryId}/refresh:\n    post:\n').gameRefresh, true);
+  assert.equal(offered.forgetLost, false);
+  assert.equal(features('paths:\n  /api/v1/library/curation/{entryId}/forget:\n    post:\n').forgetLost, true);
   // The title's route alone does not take a preferred version; its request body says so.
   const patched = (property) => features(`paths:\n  /api/v1/library/curation/{entryId}:\n    patch:\n      properties:\n        ${property}: {}\n`);
   assert.equal(patched('name').preferredVersion, false);

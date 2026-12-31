@@ -20,7 +20,12 @@ export function createReadCache({ maxAgeMs = 60000, now = Date.now } = {}) {
     clear,
     async run(name, args, ask) {
       if (!KEPT.has(name)) {
-        if (HARMLESS.has(name) || args.some((arg) => arg?.dryRun === true)) return ask(); // a dry run changes nothing
+        if (HARMLESS.has(name) || args.some((arg) => arg?.dryRun === true)) { // a dry run changes nothing
+          const answer = await ask();
+          // Reading the lost games lists files again that are back, so what was kept is out of date.
+          if (name === 'curation' && answer?.recovered > 0) clear();
+          return answer;
+        }
         clear();
         try {
           return await ask();

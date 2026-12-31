@@ -4,7 +4,7 @@ import { settingsActions } from './actions.js';
 import { act, call, el, facts, failed, icon } from './dom.js';
 import { settingsMenu } from './settings.js';
 import { state } from './state.js';
-import { view, pageHead } from './views.js';
+import { view, pageHead, libraryChanged } from './views.js';
 
 // The slow ones (library, missing covers: seconds each) come last, so they do not hold up the others.
 const CALLS = {
@@ -121,6 +121,11 @@ export function showSettings() {
       }
       if (box.isConnected) paint();
     }));
+    // Counting the lost games listed files again that are back: the other values are read once more.
+    if (data.lost?.recovered > 0) {
+      libraryChanged();
+      if (box.isConnected) return read();
+    }
     loading = false;
     if (!box.isConnected) return;
     if (!answered && !firstError.dropped) view.replaceChildren(pageHead('Settings').head, failed(firstError.message, showSettings));

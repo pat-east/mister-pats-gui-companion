@@ -118,6 +118,7 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     // Games whose file is gone or in doubt
     curation: (query) => get('/library/curation', query),
     curationTargets: (entryId, query) => get(`/library/curation/${id(entryId)}/targets`, query),
+    forgetLost: (entryId, body) => post(`/library/curation/${id(entryId)}/forget`, body),
     locate: (entryId, body) => post(`/library/curation/${id(entryId)}/locate`, body),
 
     // Corrections of the library: title, merge, split, undo

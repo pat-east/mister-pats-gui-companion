@@ -18,6 +18,7 @@ export const features = (contract = '') => ({
   remote: section(contract, '/controller/{controllerId}/press') !== '',
   gameFolders: section(contract, '/library/folders') !== '',
   lostGames: section(contract, '/library/curation') !== '',
+  forgetLost: section(contract, '/library/curation/{entryId}/forget') !== '',
   // Change title, merge, split and undo. The lost games' route is older and says nothing about these.
   curation: section(contract, '/library/curation/{entryId}/merge') !== '',
   // The route is older than the choice of the version, so its request body is asked.

@@ -142,7 +142,7 @@ Changing anything needs **Allow control** on the MiSTer, and Kiosk mode switched
 
 ### Lost games
 
-When a game's file is moved or removed, a GUI that works from its database keeps the game's favorites, playlist entries and chosen version. **Settings → Library → Lost games** lists these games. Where the MiSTer suggests a file, one click and a confirmation repair the game; otherwise open it, pick one of the possible files or search for it. Nothing is assigned without you. Games on a drive that is not connected only need the drive.
+When a game's file is moved or removed, a GUI that works from its database keeps the game's favorites, playlist entries and chosen version. **Settings → Library → Lost games** lists these games. Where the MiSTer suggests a file, one click and a confirmation repair the game; otherwise open it, pick one of the possible files or search for it. Nothing is assigned without you. Games on a drive that is not connected only need the drive. For a file that will not come back, **Forget** removes it from the library after saying what goes with it; no file is deleted. A file that is back where it was is listed again by itself. Both need a GUI that supports them.
 
 ### Merge and split suggestions
 

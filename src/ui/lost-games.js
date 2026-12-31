@@ -1,7 +1,8 @@
-// Games whose file was moved or removed: the list, one game with the files it could be, and the repair.
+// Games whose file was moved or removed: the list, one game with the files it could be, the repair, and forgetting one.
 // The GUI keeps their favorites, playlist entries and chosen version (openapi.yaml, tag Curation).
 import { button, call, confirm, el, failed, icon, sheet, spinner, toast } from './dom.js';
 import { state } from './state.js';
+import { libraryChanged } from './views.js';
 
 // In the order they are shown: what one click fixes comes first.
 const GROUPS = [
@@ -30,15 +31,30 @@ const mark = (entry) => (entry.userData
 async function readGroup(wanted) {
   const items = [];
   let answer;
+  let recovered = 0; // files that were back, listed again by these very calls
   for (let page = 0; page < PAGES; page++) {
     answer = await call('curation', { state: wanted, offset: page * PAGE, limit: PAGE });
+    recovered += answer.recovered ?? 0;
     items.push(...answer.items);
     if (!answer.items.length || items.length >= answer.total) break;
   }
-  return { state: wanted, items, total: answer.total, fingerprints: answer.fingerprints };
+  return { state: wanted, items, total: answer.total, fingerprints: answer.fingerprints, recovered };
 }
 
-// `changed` is told after a repair.
+// What goes with a forgotten file, from the dry run.
+function loss(entry, plan) {
+  const count = plan.listEntriesRemoved ?? 0;
+  return [
+    `File: ${entry.path}`,
+    !plan.gameRemoved ? 'Only this file is taken out of the library. The game stays with its other files.'
+      : plan.userData ? 'The game is removed from the library, with its favorite, list entries and your choices for it.'
+        : 'The game is removed from the library.',
+    count ? `${count} ${count === 1 ? 'list entry is' : 'list entries are'} removed.` : '',
+    'No file on the MiSTer is deleted. This cannot be undone.',
+  ].filter(Boolean).join('\n');
+}
+
+// `changed` is told after a repair, after forgetting and when files are back.
 export function openLostGames(changed) {
   const window_ = sheet('Lost games');
   window_.dialog.classList.add('wide');
@@ -51,6 +67,12 @@ export function openLostGames(changed) {
     try {
       const groups = [];
       for (const [wanted] of GROUPS) groups.push(await readGroup(wanted));
+      const back = groups.reduce((sum, group) => sum + group.recovered, 0);
+      if (back) {
+        toast(`${back} ${back === 1 ? 'file is' : 'files are'} back and listed again.`);
+        libraryChanged();
+        changed?.();
+      }
       if (mine === reading) render(groups);
     } catch (error) {
       if (mine !== reading || error.dropped) return;
@@ -82,20 +104,44 @@ export function openLostGames(changed) {
     load();
   }
 
+  // The dry run says what would go; that is what gets confirmed.
+  async function forget(entry) {
+    let sent = false;
+    try {
+      const plan = await call('forgetLost', entry.entryId, { fileId: entry.fileId, dryRun: true });
+      if (!(await confirm(`Forget ${entry.title}?`, loss(entry, plan), 'Forget'))) return;
+      sent = true;
+      await call('forgetLost', entry.entryId, { fileId: entry.fileId });
+      toast(`${entry.title}: the lost file is forgotten.`);
+    } catch (error) {
+      if (error.code === 'not_lost') toast('Nothing was changed. The file is on the card again. The list is read again.');
+      else if (error.status === 404) toast('This game is not there any more. The list is read again.');
+      else if (error.status) return toast(`Nothing was changed. ${REFUSED[error.code] ?? error.message}`);
+      else if (!sent) return toast(`Nothing was changed. ${error.message}`);
+      else toast(`${error.message} The list shows whether the change was made.`);
+    }
+    libraryChanged();
+    changed?.();
+    load();
+  }
+
   const useButton = (entry, path, done, label = 'Use this file') =>
     button(label, () => assign(entry, path, done), { disabled: !state.control });
 
-  const readOnly = () => (state.control ? '' : el('p', { className: 'muted' }, 'To repair, switch on "Allow control" on the MiSTer.'));
+  const readOnly = () => (state.control ? '' : el('p', { className: 'muted' }, 'To make changes here, switch on "Allow control" on the MiSTer.'));
 
   function row(entry) {
     const about = [el('span', { className: 'lost-title' }, el('strong', {}, entry.title), mark(entry)), paths(entry)];
+    // An older GUI cannot forget.
+    const gone = state.features.forgetLost ? button('Forget', () => forget(entry), { disabled: !state.control }) : null;
     // Nothing to choose while the drive is away.
-    if (entry.state === 'offline') return el('div', { className: 'lost' }, el('div', { className: 'lost-about' }, about));
+    if (entry.state === 'offline') return el('div', { className: 'lost' }, el('div', { className: 'lost-about' }, about), gone);
     const suggested = entry.state === 'proposal' && entry.candidates.length === 1 ? entry.candidates[0] : null;
     return el('div', { className: 'lost' },
       el('button', { type: 'button', className: 'lost-about', onclick: () => openEntry(entry) }, about,
         suggested ? el('span', { className: 'path' }, icon('arrow-return-right'), ` ${suggested.path}`) : null),
-      suggested ? useButton(entry, suggested.path) : null);
+      suggested ? useButton(entry, suggested.path) : null,
+      gone);
   }
 
   function render(groups) {

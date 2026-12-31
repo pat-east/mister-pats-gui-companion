@@ -60,3 +60,14 @@ test('reads are kept until a change, live values never', async () => {
   await reads.run('createPlaylist', ['x'], ask);
   assert.equal(await reads.run('systems', [], ask), 5);
 });
+
+test('files that are back empty what was kept', async () => {
+  const cache = createReadCache();
+  let asked = 0;
+  const games = () => cache.run('games', [], async () => ++asked);
+  await games();
+  await cache.run('curation', [{}], async () => ({ recovered: 0 }));
+  assert.equal(await games(), 1);
+  await cache.run('curation', [{}], async () => ({ recovered: 2 }));
+  assert.equal(await games(), 2);
+});
