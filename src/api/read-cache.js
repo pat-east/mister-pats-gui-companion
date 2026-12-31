@@ -5,7 +5,7 @@ const KEPT = new Set(['systems', 'games', 'systemGames', 'game', 'playlists', 'p
 // Reads that are not kept, but change nothing either.
 const HARMLESS = new Set(['info', 'status', 'randomGame', 'resolve', 'achievements', 'disc', 'discBackup', 'controllers', 'uploads', 'storage',
   'biosCheck', 'job', 'profile', 'misterIni', 'credentialCheck', 'guiUpdate', 'gameFolders',
-  'curation', 'curationTargets']);
+  'curation', 'curationTargets', 'curationGame', 'curationEdits', 'curationSuggestions', 'gameRefresh']);
 
 export function createReadCache({ maxAgeMs = 60000, now = Date.now } = {}) {
   const answers = new Map();
@@ -20,7 +20,7 @@ export function createReadCache({ maxAgeMs = 60000, now = Date.now } = {}) {
     clear,
     async run(name, args, ask) {
       if (!KEPT.has(name)) {
-        if (HARMLESS.has(name)) return ask();
+        if (HARMLESS.has(name) || args.some((arg) => arg?.dryRun === true)) return ask(); // a dry run changes nothing
         clear();
         try {
           return await ask();

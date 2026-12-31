@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('mister', {
   toggleFullScreen: () => ipcRenderer.invoke('window:toggleFullScreen'),
   onFullScreen: (listener) => ipcRenderer.on('window:fullScreen', (_event, on) => listener(on)),
   openLink: (url) => ipcRenderer.invoke('link:open', url),
+  // After the MiSTer fetched new data for a game: nothing kept about it counts any more.
+  forgetGame: (uid) => ipcRenderer.invoke('cache:forgetGame', uid),
   cacheSize: () => ipcRenderer.invoke('cache:size'),
   clearCache: () => ipcRenderer.invoke('cache:clear'),
 });

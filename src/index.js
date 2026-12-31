@@ -20,16 +20,18 @@ const ALLOWED = new Set(Object.keys(createClient({ url: 'http://localhost' })).f
 // Reads that only fill the page that asked for them.
 const DROPPABLE = new Set(['games', 'systemGames', 'game', 'gameByUid', 'playlist', 'playlists', 'systems', 'disc', 'gui', 'bios',
   'guiSettings', 'library', 'credentials', 'controllers', 'misterSettings', 'missingBoxart', 'taste', 'filterValues', 'gameFolders',
-  'curation', 'curationTargets']);
+  'curation', 'curationTargets', 'curationEdits', 'curationSuggestions']);
+// Changes after which the pictures kept for the games involved may show another game.
+const CURATED = new Set(['retitleGame', 'preferVersion', 'mergeGames', 'splitGame', 'undoCuration']);
 
 let api = null;
 let source = ''; // the MiSTer's address: pictures of two MiSTers are kept apart
 const reads = createReadCache();
 const art = createArtCache({ dir: join(app.getPath('userData'), 'art-cache') });
-// One lane for data, two for covers; the status poll has its own, so the status bar never waits.
+// One lane for data (the MiSTer works on its library one request at a time), three for covers; the status poll has its own, so the status bar never waits.
 const data = createQueue(1);
 const presses = createQueue(1); // one at a time, as the API takes them, and never behind a slow list
-const covers = createQueue(2);
+const covers = createQueue(3); // of the MiSTer's 5 workers, which all its clients share
 const badges = createQueue(4); // another server, so covers do not wait behind them
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -138,7 +140,12 @@ ipcMain.handle('api', async (_event, name, args) => {
     const lane = name === 'press' ? presses : data;
     const ask = () => (name === 'status' ? task() : lane.run(task, { droppable: DROPPABLE.has(name), background: name === 'filterValues' }));
     if (name === 'startJob') art.retryMissing();
-    return { ok: true, data: await reads.run(name, args, ask) };
+    const answer = await reads.run(name, args, ask);
+    if (CURATED.has(name) && !answer.dryRun) {
+      // A uid is "<systemId>.<gameId>".
+      await Promise.all([answer.entry, answer.newEntry].filter(Boolean).map(({ uid }) => art.forget({ source, game: uid.replace('.', '/') })));
+    }
+    return { ok: true, data: answer };
   } catch (error) {
     return failure(error);
   }
@@ -227,6 +234,11 @@ fileHandler('file:restore', async (client, event) => {
   return result;
 });
 
+ipcMain.handle('cache:forgetGame', async (_event, uid) => {
+  reads.clear();
+  // A uid is "<systemId>.<gameId>".
+  await art.forget({ source, game: String(uid).replace('.', '/') });
+});
 ipcMain.handle('cache:size', () => art.size());
 ipcMain.handle('cache:clear', async () => {
   reads.clear();
@@ -256,7 +268,7 @@ async function discResponse(client, link) {
   if (!name) return new Response(null, { status: 404 });
   return pictureResponse(await art.get({ source, game: 'disc', variant: link }, () => covers.run(async () => {
     const response = await client.raw.discPicture(name, Object.fromEntries(new URLSearchParams(query)));
-    return { type: response.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await response.arrayBuffer()) };
+    return { type: response.headers.get('content-type') ?? '', body: Buffer.from(await response.arrayBuffer()) };
   }, { droppable: true })));
 }
 
@@ -283,7 +295,7 @@ async function artResponse(request) {
     // Only a picture that has to be fetched waits in the queue.
     const picture = await art.get(key, () => covers.run(async () => {
       const response = await ask();
-      return { type: response.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await response.arrayBuffer()) };
+      return { type: response.headers.get('content-type') ?? '', body: Buffer.from(await response.arrayBuffer()) };
     }, { droppable: true }));
     return pictureResponse(picture);
   } catch (error) {

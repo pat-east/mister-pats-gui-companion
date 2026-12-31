@@ -10,6 +10,8 @@ export class ApiError extends Error {
 const id = encodeURIComponent;
 const game = (systemId, gameId) => `/games/${id(systemId)}/${id(gameId)}`;
 const list = (playlistId) => `/playlists/${id(playlistId)}`;
+// The other side closed the connection without an answer. Not a timeout, and not a MiSTer that is away.
+const CLOSED = new Set(['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE']);
 
 export function createClient({ url, token, timeoutMs = 10000 }) {
   // `body` goes as JSON, `raw` as bytes.
@@ -20,11 +22,16 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     }
     const all = { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
     if (body !== undefined) all['Content-Type'] = 'application/json';
-    const response = await fetch(address, {
+    const ask = () => fetch(address, {
       method,
       headers: all,
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal: AbortSignal.timeout(timeout),
+    });
+    // The MiSTer closes idle connections soon. A read is safe to send again, once; a change may have arrived.
+    const response = await ask().catch((error) => {
+      if (method === 'GET' && CLOSED.has(error.cause?.code)) return ask();
+      throw error;
     });
     if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
     return response;
@@ -112,6 +119,21 @@ export function createClient({ url, token, timeoutMs = 10000 }) {
     curation: (query) => get('/library/curation', query),
     curationTargets: (entryId, query) => get(`/library/curation/${id(entryId)}/targets`, query),
     locate: (entryId, body) => post(`/library/curation/${id(entryId)}/locate`, body),
+
+    // Corrections of the library: title, merge, split, undo
+    curationGame: (entryId) => get(`/library/curation/${id(entryId)}`),
+    retitleGame: (entryId, body) => patch(`/library/curation/${id(entryId)}`, body),
+    preferVersion: (entryId, body) => patch(`/library/curation/${id(entryId)}`, body),
+    mergeGames: (baseId, body) => post(`/library/curation/${id(baseId)}/merge`, body),
+    splitGame: (entryId, body) => post(`/library/curation/${id(entryId)}/split`, body),
+    setGameReference: (entryId, body) => put(`/library/curation/${id(entryId)}/refs/screenscraper`, body),
+    removeGameReference: (entryId, query) => del(`/library/curation/${id(entryId)}/refs/screenscraper`, query),
+    refreshGame: (entryId, body) => post(`/library/curation/${id(entryId)}/refresh`, body),
+    gameRefresh: (entryId) => get(`/library/curation/${id(entryId)}/refresh`),
+    curationEdits: (query) => get('/library/curation/edits', query),
+    undoCuration: (batchId) => post(`/library/curation/edits/${id(batchId)}/undo`),
+    curationSuggestions: (query) => get('/library/curation/suggestions', query),
+    dismissSuggestion: (suggestionId, dismissed = true) => post(`/library/curation/suggestions/${id(suggestionId)}/dismiss`, { dismissed }),
 
     // MiSTer
     mister: () => get('/mister'),

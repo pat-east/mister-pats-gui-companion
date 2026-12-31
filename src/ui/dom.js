@@ -156,6 +156,7 @@ export function form(title, fields, submit = 'Save', note) {
         ? el('select', { id: field.id }, field.options.map(([value, label]) => el('option', { value: String(value) }, label)))
         : el(field.type === 'textarea' ? 'textarea' : 'input', { id: field.id, spellcheck: false });
       if (field.type && field.type !== 'textarea') input.type = field.type;
+      if (field.maxLength) input.maxLength = field.maxLength;
       if (field.value !== undefined && field.value !== null) input.value = String(field.value);
       return [field, input];
     });

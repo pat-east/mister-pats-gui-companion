@@ -79,6 +79,7 @@ export function settingsMenu(data, host) {
         count(lists?.length, 'list'), lists?.map((list) => [list.name, count(list.count, 'game')]))),
       needs('lostGames', does('lost', row('Lost games', 'Games whose file was moved or removed. Their favorites, playlist entries and chosen version are kept until you say which file they are now.',
         count(lost?.total, 'game')))),
+      needs('suggestions', does('suggestions', row('Merge and split suggestions', 'Games that may be one game, or several in one, going by their file names. Nothing changes before you have seen what would happen.'))),
       does('install', row('Add a game', 'Send a game file from this computer to the MiSTer.')),
       does('statistics', row('Statistics', 'What your favorites and recently played games have in common.')),
       guiRow('organizeGameVersions'),

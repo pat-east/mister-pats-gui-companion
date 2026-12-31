@@ -6,6 +6,7 @@ import { openJob, poll, progress } from './jobs.js';
 import { openLostGames } from './lost-games.js';
 import { openMisterSettings } from './mister-settings.js';
 import { state } from './state.js';
+import { openSuggestions } from './suggestions.js';
 import { openBios, openControllers, openHelp, openInstall, openMissingBoxart, openStatistics } from './tools.js';
 
 const choose = async (title, key, label, current, options, reload, note) => {
@@ -165,6 +166,7 @@ export function settingsActions(data, { reload, applied, signOut }) {
     folders: () => openGameFolders(reload),
     missing: openMissingBoxart,
     lost: () => openLostGames(reload),
+    suggestions: () => openSuggestions(reload),
     statistics: openStatistics,
     playlists: () => state.show('playlists'),
     thegamesdb: () => openCredentials('thegamesdb', reload),

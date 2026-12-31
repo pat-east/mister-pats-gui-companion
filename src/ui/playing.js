@@ -23,8 +23,9 @@ export const fullView = () => (panel.hidden ? null : panel);
 const title = () => now.detail?.title || now.core.game || now.core.name;
 const systemName = () => now.detail?.system?.name ?? now.detail?.systemName ?? now.core.system ?? now.core.name;
 const inLibrary = () => Boolean(now.core.system && now.core.gameId);
-const picture = () => (inLibrary()
-  ? cover({ ...now.detail, systemId: now.core.system, gameId: now.core.gameId, favorite: false }, 'detail')
+// Only the large view takes the full cover; the card in the corner is small.
+const picture = (size) => (inLibrary()
+  ? cover({ ...now.detail, systemId: now.core.system, gameId: now.core.gameId, favorite: false }, size)
   : el('span', { className: 'cover' }, icon('controller')));
 const systemPicture = () => {
   const source = systemIcon(systemName());
@@ -61,7 +62,7 @@ function expand() {
 function card() {
   const { detail, core } = now;
   return el('div', { className: 'mini' },
-    el('button', { type: 'button', className: 'mini-art', title: 'Show large', ariaLabel: 'Show large', onclick: expand }, picture()),
+    el('button', { type: 'button', className: 'mini-art', title: 'Show large', ariaLabel: 'Show large', onclick: expand }, picture('small')),
     el('div', { className: 'mini-facts' },
       el('strong', { title: title() }, title()),
       el('span', {}, systemPicture(), line(systemName(), detail?.year)),
@@ -111,7 +112,7 @@ function fullScreen() {
     button([icon('bookmark-plus'), ' Add to playlist'], () => choosePlaylist(detail), { disabled: !state.control }));
 
   return [head, el('div', { className: 'playing-body' },
-    el('div', { className: 'playing-art' }, picture(),
+    el('div', { className: 'playing-art' }, picture('detail'),
       el('dl', { className: 'facts' }, about.flatMap(([label, value]) => [el('dt', {}, label), el('dd', {}, String(value))])),
       actions),
     el('div', { className: 'playing-facts' },

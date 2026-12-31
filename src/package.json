@@ -1,7 +1,7 @@
 {
   "name": "mister-pats-gui-companion",
   "productName": "MiSTer Pat's GUI Companion",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Desktop companion for MiSTer Pat's GUI",
   "license": "MIT",
   "author": "Pat",

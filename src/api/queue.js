@@ -1,4 +1,4 @@
-// The service on the MiSTer takes 4 connections and can be slow, so requests wait here instead of piling up there.
+// The service on the MiSTer has 5 workers for all its clients and can be slow, so requests wait here instead of piling up there.
 export function createQueue(lanes) {
   let running = 0;
   const waiting = [];

@@ -399,7 +399,44 @@ button.lost-about { background: none; }
 .path { overflow-wrap: anywhere; user-select: text; font-size: 13px; }
 .lost-title { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .kept { color: var(--accent); font-size: 13px; }
+
+/* Title and versions: the versions are the content, everything else stays quiet. */
+.game-line, .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.game-line button, .section-head button, .version button, .done button { padding: 5px 12px; font-size: 14px; }
+.section-head { margin: 20px 0 10px; }
+.section-head h2 { flex: 1; font-size: 16px; }
+.version { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 12px 16px; background: var(--background); border-radius: 10px; }
+.version input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+.version-about { flex: 1; min-width: 0; }
+.version button { flex: none; }
+.version strong { display: block; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: var(--surface-hi); font-size: 12px; }
+.tag.blue { background: var(--accent); color: #04101f; font-weight: 700; }
+.tag.orange { background: #f0a33a; color: #1a1003; font-weight: 700; }
+.folder-name { margin-left: 4px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.add-version { width: 100%; background: none; border: 1px dashed var(--muted); border-radius: 10px; padding: 12px; }
+.add-version:disabled { border-color: var(--surface-hi); }
+.done { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 10px; }
+.done > i { color: var(--accent); }
+.done span { flex: 1; min-width: 0; }
+.fetch { margin-top: 14px; }
+.fetch > button { margin-bottom: 10px; }
+.fetch-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fetch-start label { flex: 1; min-width: 220px; color: var(--muted); }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
 .confirm-text { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Merge and split suggestions: two games side by side, or one with its files by group. */
+.chips select { width: auto; }
+.suggestion { margin-bottom: 14px; padding: 12px 16px; background: var(--background); border-radius: 10px; }
+.suggested-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.suggested-game { display: flex; gap: 12px; min-width: 0; margin: 10px 0; }
+.suggested-game .cover { flex: none; width: 96px; height: 96px; font-size: 32px; }
+.suggested-game > div { min-width: 0; }
+.suggestion ul { margin: 6px 0 0; padding-left: 18px; }
+.suggestion .actions { margin-top: 10px; }
+.pager { align-items: center; }
 
 /* A low window: one row of screenshots, so the description keeps its room. */
 @media (max-height: 700px) { .playing-shots { grid-template-columns: repeat(4, 1fr); gap: 8px; } }

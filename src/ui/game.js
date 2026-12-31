@@ -1,9 +1,10 @@
 // The game dialog: details, screenshots, achievements and everything that can be done with one game.
 import { achievementRow, act, bone, button, call, confirm, el, failed, form, icon, sheet, spinner, toast, unwrap } from './dom.js';
+import { openCuration } from './curation.js';
 import { createPlaylist } from './playlists.js';
 import { otherGame } from './ra-match.js';
 import { state } from './state.js';
-import { cover, favoriteChanged, sameGame, view } from './views.js';
+import { cover, favoriteChanged, libraryChanged, sameGame, view } from './views.js';
 
 const dialog = document.querySelector('#detail');
 
@@ -89,6 +90,11 @@ function render(detail) {
     el('option', { value: '' }, 'Last played version'),
     (detail.versions ?? []).map((version) => el('option', { value: version.id }, version.label || version.id)));
   versions.hidden = !(detail.versions?.length > 1);
+  // With a preferred version, a plain start takes that one, and a version picked by name replaces it.
+  if (state.features.preferredVersion) {
+    versions.firstChild.textContent = 'Preferred or last played';
+    versions.title = 'A version you start from this list becomes the preferred one';
+  }
 
   let lookup;
   const play = button([icon('play-fill'), ' Play'], async () => {
@@ -128,17 +134,19 @@ function render(detail) {
       toast('Cover saved.');
       openGame(detail);
     }, { disabled: !state.control }],
-    ['pencil', 'Rename', () => rename(detail, versions.value), manage],
+    // Only with a database behind the game; an older GUI has neither the routes nor the id.
+    ...(state.features.curation && detail.entryId ? [['pencil-square', state.features.gameReference ? 'Title, versions and game info' : 'Title and versions', () => openCuration(detail, curated)]] : []),
+    ['pencil', 'Rename file', () => rename(detail, versions.value), manage],
     ['trash', 'Delete', () => remove(detail, versions.value), { className: 'danger', ...manage }],
   ]);
 
   const shots = Array.from({ length: detail.screenshotCount ?? 0 }, (_, index) => {
-    const source = (size) => art('shot', { s: systemId, g: gameId, n: index, size });
-    const picture = el('img', { alt: `Screenshot ${index + 1}`, src: source('home'), onerror: () => picture.parentElement.remove() });
+    const source = art('shot', { s: systemId, g: gameId, n: index, size: 'detail' });
+    const picture = el('img', { alt: `Screenshot ${index + 1}`, src: source, onerror: () => picture.parentElement.remove() });
     return el('button', {
       type: 'button',
       className: 'shot',
-      onclick: () => sheet(detail.title, el('img', { className: 'large', alt: '', src: source('detail') })),
+      onclick: () => sheet(detail.title, el('img', { className: 'large', alt: '', src: source })),
     }, picture);
   });
 
@@ -208,13 +216,20 @@ async function showAchievements(detail) {
   load();
 }
 
+// After a correction: covers and lists are read again, and the dialog shows the game as it is now.
+function curated({ systemId, gameId, title }) {
+  state.artRevision++;
+  libraryChanged();
+  openGame({ systemId, gameId, title });
+}
+
 const versionName = (detail, versionId) => detail.versions?.find((version) => version.id === versionId)?.label;
 
 async function rename(detail, versionId) {
   // With several versions the MiSTer wants to know which file is meant.
   const several = detail.versions?.length > 1;
   const which = { id: 'version', label: 'Version', value: versionId || detail.versions?.[0]?.id, options: (detail.versions ?? []).map((version) => [version.id, version.label || version.id]) };
-  const values = await form('Rename game', [...(several ? [which] : []), { id: 'name', label: 'New name', value: detail.title, type: 'text' }], 'Rename',
+  const values = await form('Rename file', [...(several ? [which] : []), { id: 'name', label: 'New name', value: detail.title, type: 'text' }], 'Rename',
     'This renames the file on the MiSTer.');
   if (!values?.name.trim() || values.name.trim() === detail.title) return;
   await call('renameGame', detail.systemId, detail.gameId, values.name.trim(), values.version);

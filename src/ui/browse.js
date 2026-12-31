@@ -23,7 +23,9 @@ function row(title, playlistId) {
     }
   };
   load();
-  return el('section', {}, el('div', { className: 'row-head' }, el('h2', {}, title), count), body);
+  const section = el('section', { className: 'reloads' }, el('div', { className: 'row-head' }, el('h2', {}, title), count), body);
+  section.reload = load;
+  return section;
 }
 
 // All favorites, growing downwards: the next ones load when the end comes into view.
@@ -79,10 +81,11 @@ function renderArcade({ items }) {
     view.replaceChildren(pageHead('Arcade').head, el('p', { className: 'muted' }, 'No arcade games on this MiSTer.'));
     return;
   }
+  let typed = ''; // stays when the chips switch the system
   const select = (selected) => {
     const chips = el('div', { className: 'chips', hidden: arcade.length < 2 }, arcade.map((system) =>
       el('button', { type: 'button', ariaPressed: String(system === selected), onclick: () => select(system) }, system.name)));
-    gameList({ title: 'Arcade', placeholder: `Search ${selected.name}`, top: chips, ...systemList(selected) });
+    gameList({ title: 'Arcade', placeholder: `Search ${selected.name}`, top: chips, typed, onType: (text) => { typed = text; }, ...systemList(selected) });
   };
   select(arcade[0]);
 }
@@ -91,6 +94,7 @@ function renderArcade({ items }) {
 
 const chosen = {}; // kept while the app runs, so coming back shows the same list
 let sort = '';
+let typed = ''; // the search of All games
 let filtersOpen = false;
 
 export function showGames() {
@@ -98,21 +102,38 @@ export function showGames() {
   const canSort = state.features.sortGames; // an older GUI would ignore the choice
   const query = (extra) => ({ ...filtered(), sort: (canSort && sort) || undefined, ...extra });
 
-  const selects = FILTERS.map(([field, label]) => {
+  // The system comes first. Its choices are the MiSTer's systems, not values from the game facts.
+  const fields = [['system', 'System'], ...FILTERS];
+  const selects = fields.map(([field, label]) => {
     const select = el('select', { ariaLabel: label });
     select.addEventListener('change', () => { chosen[field] = select.value; showGames(); });
     return select;
   });
   const status = el('span', { className: 'filter-status muted', role: 'status' });
+  const [systemSelect, ...factSelects] = selects;
+  const everySystem = () => el('option', { value: '' }, 'All systems');
+  systemSelect.replaceChildren(everySystem(), ...(chosen.system ? [el('option', { value: chosen.system }, chosen.system)] : []));
+  systemSelect.value = chosen.system ?? '';
+  const readSystems = async () => {
+    try {
+      const { items } = await call('systems');
+      systemSelect.replaceChildren(everySystem(), ...items.filter((system) => !system.hidden)
+        .map((system) => el('option', { value: system.id }, `${system.name} (${system.gameCount ?? 0})`)));
+      systemSelect.value = chosen.system ?? '';
+    } catch (error) {
+      if (!error.dropped) toast(`The systems could not be read. ${error.message}`);
+    }
+  };
 
   // A filter without values yet says so and cannot be opened.
   const paintFilters = ({ values, missing, total, error }) => {
     FILTERS.forEach(([field], index) => {
-      const select = selects[index];
+      const select = factSelects[index];
       const items = values[field];
       const waiting = !items && !error;
       const options = [['', waiting ? 'Loading…' : 'No filter'],
-        ...(items ?? []).map(({ value, games }) => [value, `${value} (${games})`])];
+        // The counts are those of the whole library, so they would mislead within one system.
+        ...(items ?? []).map(({ value, games }) => [value, chosen.system ? value : `${value} (${games})`])];
       if (chosen[field] && !options.some(([value]) => value === chosen[field])) options.push([chosen[field], chosen[field]]);
       const same = select.options.length === options.length && options.every(([value, text], i) => select.options[i].value === value && select.options[i].text === text);
       if (!same) select.replaceChildren(...options.map(([value, text]) => el('option', { value }, text)));
@@ -128,17 +149,20 @@ export function showGames() {
   order.value = sort;
   order.addEventListener('change', () => { sort = order.value; showGames(); });
 
-  const random = button([icon('shuffle'), ' Random game'], async () => state.openGame(await call('randomGame', filtered())));
+  const random = button([icon('shuffle'), ' Random game'], async () => {
+    toast('Choosing a game.'); // can take several seconds
+    state.openGame(await call('randomGame', filtered()));
+  });
   const clear = el('button', {
     type: 'button',
     hidden: !Object.keys(filtered()).length,
     onclick: () => { for (const key of Object.keys(chosen)) delete chosen[key]; showGames(); },
   }, 'Clear filters');
 
-  // Six filters take room: they unfold on demand, the button says how many are set.
+  // Seven filters take room: they unfold on demand, the button says how many are set.
   const active = Object.keys(filtered()).length;
   const panel = el('div', { id: 'filters', className: 'toolbar filters', hidden: !filtersOpen },
-    FILTERS.map(([field, label], index) => {
+    fields.map(([field, label], index) => {
       // A set filter shows a cross where the arrow was; it takes the filter away.
       const reset = chosen[field] ? el('button', {
         type: 'button',
@@ -166,9 +190,12 @@ export function showGames() {
   gameList({
     title: 'All games',
     beside: toggle,
+    typed,
+    onType: (text) => { typed = text; },
     top: el('div', {}, panel, el('div', { className: 'toolbar' }, order, clear, random, status)),
     list: (offset) => call('games', query({ offset, limit: PAGE })),
     find: (q, offset) => call('games', query({ q, offset, limit: PAGE })),
   });
-  watchFilters(paintFilters); // after the list, which is asked for first
+  readSystems(); // after the list, which is asked for first
+  watchFilters(paintFilters);
 }

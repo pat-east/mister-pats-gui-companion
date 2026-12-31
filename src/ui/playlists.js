@@ -33,6 +33,7 @@ function findInPlaylist(playlistId) {
     return { items: found.slice(offset, offset + PAGE), total: found.length };
   };
   find.forget = (gone) => { all = all?.then((games) => games.filter((game) => !sameGame(game, gone))); };
+  find.reset = () => { all = undefined; };
   return find;
 }
 
@@ -47,6 +48,7 @@ function showPlaylist(list) {
   };
   takeOut.listName = list.name; // for the game dialog's menu
   onHoldX(own ? takeOut : null);
+  view.resetSearch = find.reset;
   gameList({
     title: list.name,
     placeholder: `Search ${list.name}`,

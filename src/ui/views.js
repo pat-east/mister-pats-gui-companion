@@ -1,5 +1,5 @@
 // Tiles, grids and page heads: what the tabs are built from.
-import { call, el, failed, icon, skeletonTiles, spinner } from './dom.js';
+import { call, el, failed, icon, skeletonTiles, spinner, toast } from './dom.js';
 import { state } from './state.js';
 import { systemIcon } from './system-icons.js';
 
@@ -13,7 +13,11 @@ export function onHoldX(remove) {
   document.querySelector('#hint-x').textContent = remove ? 'Remove' : 'Favorite';
 }
 
-export function cover(game, size = 'home') {
+// The longest edge of the MiSTer's prepared covers: small 128 px, home 178 px, grid 245 px. Detail views ask for 'detail',
+// the mini picture of the running game for 'small'; tiles and lists take what suits the screen.
+const tileSize = () => (window.devicePixelRatio >= 1.5 ? 'grid' : 'home');
+
+export function cover(game, size = tileSize()) {
   const box = el('span', { className: 'cover' }, icon('controller'));
   const img = el('img', {
     alt: '',
@@ -86,6 +90,14 @@ export async function favoriteChanged(game, on) {
   await Promise.all([...view.querySelectorAll('.favorite-list')].map((list) => list.reload()));
 }
 
+// Games got other titles, were merged or split: what is on screen is read again, without leaving the page.
+export function libraryChanged() {
+  view.resetSearch?.();
+  for (const node of view.querySelectorAll('.reloads')) {
+    node.reload(true)?.catch((error) => error.dropped || toast(`The list could not be read again. ${error.message}`));
+  }
+}
+
 // A grid that loads the next page when its end comes into view. `load(offset, limit)` returns a GamePage.
 // With `favorites` it is a list of the favorites and follows their changes.
 export function pagedGrid(load, onTotal, { favorites = false } = {}) {
@@ -135,22 +147,22 @@ export function pagedGrid(load, onTotal, { favorites = false } = {}) {
     onTotal?.(shown);
     if (shown.total === 0) grid.replaceChildren(el('p', { className: 'muted' }, 'No games here.'));
   };
-  wrap.classList.add('game-list');
-  if (favorites) {
-    wrap.classList.add('favorite-list');
-    wrap.reload = async () => {
-      const page = await load(0, Math.min(200, Math.max(offset, PAGE)));
-      const before = [...grid.querySelectorAll('.tile')];
-      const focused = before.indexOf(document.activeElement);
-      // Tiles that stay are kept, so their pictures do not load again and a closing dialog can give the focus back.
-      const tiles = page.items.map((game) => before.find((node) => node.game && sameGame(node.game, game)) ?? gameTile(game));
-      grid.replaceChildren(...(tiles.length ? tiles : [el('p', { className: 'muted' }, 'No games here.')]));
-      if (focused >= 0) (tiles.includes(before[focused]) ? before[focused] : tiles[Math.min(focused, tiles.length - 1)])?.focus();
-      offset = tiles.length;
-      more.hidden = offset >= page.total || offset === 0;
-      onTotal?.(page);
-    };
-  }
+  wrap.classList.add('game-list', 'reloads');
+  if (favorites) wrap.classList.add('favorite-list');
+  // With `changed`, a tile stays only if nothing about its game is different.
+  wrap.reload = async (changed = false) => {
+    const page = await load(0, Math.min(200, Math.max(offset, PAGE)));
+    const before = [...grid.querySelectorAll('.tile')];
+    const focused = before.indexOf(document.activeElement);
+    // Tiles that stay are kept, so their pictures do not load again and a closing dialog can give the focus back.
+    const same = (a, b) => sameGame(a, b) && (!changed || JSON.stringify(a) === JSON.stringify(b));
+    const tiles = page.items.map((game) => before.find((node) => node.game && same(node.game, game)) ?? gameTile(game));
+    grid.replaceChildren(...(tiles.length ? tiles : [el('p', { className: 'muted' }, 'No games here.')]));
+    if (focused >= 0) (tiles.includes(before[focused]) ? before[focused] : tiles[Math.min(focused, tiles.length - 1)])?.focus();
+    offset = tiles.length;
+    more.hidden = offset >= page.total || offset === 0;
+    onTotal?.(page);
+  };
   new IntersectionObserver(([entry]) => entry.isIntersecting && !more.hidden && offset > 0 && next(), { rootMargin: '400px' }).observe(more);
   next();
   return wrap;
@@ -164,38 +176,43 @@ export function pageHead(title, search, back) {
 }
 
 // Title, a search field, and either the list itself (`content`) or what the search found.
-// `find(q, offset)` returns a GamePage.
-export function searchPage({ title, content, find, placeholder = 'Search all games', back, top, beside }) {
+// `find(q, offset)` returns a GamePage. A page that builds itself anew passes the typed text on: `typed` is what the
+// field starts with, `onType` is told every change.
+export function searchPage({ title, content, find, placeholder = 'Search all games', back, top, beside, typed = '', onType }) {
   const results = el('div');
   let delay;
   let total = ''; // the list's own number, shown again when the search is cleared
   let found = '';
   let query = '';
   const paint = () => { count.textContent = query ? found : total; };
+  const search = () => {
+    const q = input.value.trim();
+    query = q;
+    found = '';
+    content.hidden = q !== '';
+    paint();
+    results.replaceChildren(...(q ? [pagedGrid((offset) => find(q, offset), (page) => {
+      if (q !== query) return;
+      found = `${page.total}${page.more ? '+' : ''} found`;
+      paint();
+    })] : []));
+  };
   const input = el('input', {
     type: 'search',
     id: 'search',
     placeholder,
     maxLength: 100,
+    value: typed,
     oninput: () => {
+      onType?.(input.value);
       clearTimeout(delay);
-      delay = setTimeout(() => {
-        const q = input.value.trim();
-        query = q;
-        found = '';
-        content.hidden = q !== '';
-        paint();
-        results.replaceChildren(...(q ? [pagedGrid((offset) => find(q, offset), (page) => {
-          if (q !== query) return;
-          found = `${page.total}${page.more ? '+' : ''} found`;
-          paint();
-        })] : []));
-      }, 300);
+      delay = setTimeout(search, 300);
     },
   });
   // `beside` stands to the right of the search field.
   const { head, count } = pageHead(title, beside ? el('div', { className: 'search-box' }, input, beside) : input, back);
   view.replaceChildren(head, ...(top ? [top] : []), results, content);
+  if (typed.trim()) search();
   return (text) => { total = text; paint(); };
 }
 

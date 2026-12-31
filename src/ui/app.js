@@ -37,6 +37,7 @@ async function show(tab) {
   $('#profile-tab').toggleAttribute('aria-current', tab === 'profile');
   view.replaceChildren();
   onHoldX(null); // a list of one's own changes it
+  view.resetSearch = null;
   view.scrollTop = 0;
   await window.mister.drop(); // requests of the tab left behind that have not started yet
   await TABS.find(([id]) => id === tab)[3]();
