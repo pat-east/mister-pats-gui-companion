@@ -123,6 +123,10 @@ The top bar is the GUI's.
 
 Click a game for its details and screenshots. From there you can start it (with a chosen version) and make it a favorite (the star). Behind **…** are: add to a playlist, remove from the playlist you opened it from, achievements, set a cover, change title, versions and game info, rename the file and delete. The bar at the bottom shows how full the drives are.
 
+### Region, language and system names
+
+With GUI 0.11.0 or later, **Settings → Game data** has **Region order**, **Description language** and **Pictures follow**. The order decides how systems are called (Genesis or Mega Drive), which covers and texts show and which version is offered first. An older GUI shows **Default region** instead.
+
 ### Game folders
 
 With a GUI that has them, **Settings → Library → Game folders** switches drives on and off, adds or removes folders such as a mounted network share and chooses whether a system found in several folders is merged. After saving, the app offers to build the game list.

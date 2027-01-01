@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { libraryGame, otherGame } from '../ui/ra-match.js';
+import { systemIcon } from '../ui/system-icons.js';
 
 test('a RetroAchievements title is found in the library, on its own system only', () => {
   const games = [
@@ -22,4 +23,16 @@ test('a saved list of another game is recognized', () => {
   assert.equal(otherGame(list('Mega Man X | Rockman X'), 'Rockman X'), false);
   assert.equal(otherGame(list('The Legend of Zelda'), 'Legend of Zelda, The'), false);
   assert.equal(otherGame({ title: 'ActRaiser' }, 'Metal Gear Solid'), false); // looked up just now, not a saved one
+});
+
+test('a system is the same under every region\'s name', () => {
+  const games = [{ title: 'Sonic CD', systemName: 'Mega-CD' }, { title: 'ActRaiser', systemName: 'Super Famicom' }];
+  assert.equal(libraryGame({ title: 'Sonic CD', console: 'Sega CD' }, games), games[0]);
+  assert.equal(libraryGame({ title: 'ActRaiser', console: 'SNES/Super Famicom' }, games), games[1]);
+  const names = [['SNES', 'Super Famicom'], ['NES', 'Famicom'], ['Genesis', 'Mega Drive'], ['Sega CD', 'Mega-CD'],
+    ['Genesis 32X', 'Mega Drive 32X', 'Super 32X'], ['TurboGrafx-16', 'PC Engine'], ['TurboGrafx-CD', 'PC Engine CD'], ['Odyssey 2', 'Videopac G7000']];
+  for (const [first, ...others] of names) {
+    assert.ok(!systemIcon(first).endsWith('/C64.png'), first);
+    for (const other of others) assert.equal(systemIcon(other), systemIcon(first), other);
+  }
 });

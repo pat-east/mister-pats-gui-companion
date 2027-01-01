@@ -12,6 +12,7 @@ import { createQueue } from './api/queue.js';
 import { fetchPicture, pictureAddress } from './api/ra-pictures.js';
 import { createReadCache } from './api/read-cache.js';
 import { installFile, setBoxart } from './api/transfers.js';
+import { LIBRARY_WIDE } from './ui/gui-settings.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const DEFAULT_PORT = 8080;
@@ -141,6 +142,8 @@ ipcMain.handle('api', async (_event, name, args) => {
     const ask = () => (name === 'status' ? task() : lane.run(task, { droppable: DROPPABLE.has(name), background: name === 'filterValues' }));
     if (name === 'startJob') art.retryMissing();
     const answer = await reads.run(name, args, ask);
+    // Every cover may be another one now; kept ones would show for a week.
+    if (name === 'changeGuiSettings' && LIBRARY_WIDE.some((key) => key in args[0])) await art.clear();
     if (CURATED.has(name) && !answer.dryRun) {
       // A uid is "<systemId>.<gameId>".
       await Promise.all([answer.entry, answer.newEntry].filter(Boolean).map(({ uid }) => art.forget({ source, game: uid.replace('.', '/') })));

@@ -16,6 +16,17 @@ test('systems answers', { skip }, async () => {
   assert.equal(typeof await api.systems(), 'object');
 });
 
+test('systems carry the name of the region and all regional names', { skip }, async (t) => {
+  const { items } = await api.systems();
+  if (!items.length || !items[0].names) return t.skip('the GUI is older');
+  const settings = await api.guiSettings().catch((error) => {
+    if (error.body?.code !== 'gui_busy') throw error;
+  });
+  if (!settings?.regionOrder) return t.skip('no GUI behind the service');
+  const region = settings.regionOrder.slice(0, 2);
+  for (const system of items) assert.equal(system.name, system.names[region]);
+});
+
 test('games answers', { skip }, async () => {
   assert.equal(typeof await api.games({ limit: 5 }), 'object');
 });

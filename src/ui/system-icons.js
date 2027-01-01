@@ -1,4 +1,6 @@
 // Which picture a system gets: the rules of mister-gui/src/device/Icons.cpp (generated from its table).
+import { systemKey } from './system-names.js';
+
 const ICONS = new Set([
   "ADVMAME", "AMIGA", "AMIGACD", "AMIGACDTV", "ARCADE", "ARCADE_FBNEO",
   "ARDUBOY", "ATARI2600", "ATARI5200", "ATARI7800", "ATARI800", "ATARI800-alt",
@@ -33,7 +35,7 @@ const ALIASES = {
 };
 
 export function systemIcon(name) {
-  const key = name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const key = systemKey(name);
   const icon = [key, ALIASES[key], "C64"].find((candidate) => ICONS.has(candidate));
   return icon ? `../assets/systems/${icon}.png` : null;
 }

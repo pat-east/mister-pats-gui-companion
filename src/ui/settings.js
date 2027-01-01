@@ -97,7 +97,10 @@ export function settingsMenu(data, host) {
       does('screenscraper', row('User name', 'The user name of your own ScreenScraper account.', field('screenscraper', 'user')?.value ?? secret('screenscraper', 'user'))),
       does('screenscraper', row('Password', 'The password of your ScreenScraper account. It is stored in the settings file on the card, which anyone with SSH or FTP access to the MiSTer can read, so use a password you use nowhere else.', secret('screenscraper', 'password'))),
       guiRow('videoSoundPercent'),
-      guiRow('videoRegion'),
+      // An older GUI has no order, only the region that comes first.
+      settings?.regionOrder === undefined ? guiRow('videoRegion') : guiRow('regionOrder'),
+      guiRow('descriptionLanguage'),
+      guiRow('picturesFollow'),
       guiRow('videoPreviewDelaySeconds'),
       guiRow('videoStorageLimitMb'),
     ] },

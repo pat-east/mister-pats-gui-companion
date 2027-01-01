@@ -4,6 +4,13 @@
 const onOff = [[true, 'On'], [false, 'Off']];
 const list = (values, name = String) => values.map((value) => [value, name(value)]);
 const percent = (values) => list(values, (value) => `${value}%`);
+const REGIONS = { eu: 'Europe', us: 'USA', jp: 'Japan' };
+const orders = list(['us,eu,jp', 'us,jp,eu', 'eu,us,jp', 'eu,jp,us', 'jp,us,eu', 'jp,eu,us'],
+  (value) => value.split(',').map((region) => REGIONS[region]).join(', '));
+const WHOLE_LIBRARY = 'This changes the whole library. The MiSTer reads its lists anew.';
+
+// The keys that change names, covers or texts of the whole library.
+export const LIBRARY_WIDE = ['regionOrder', 'picturesFollow', 'videoRegion'];
 
 export const GUI_SETTINGS = {
   organizeGameVersions: ['Organize game-versions', 'Group ROMs with region, revision or language suffixes under one title.', onOff],
@@ -11,6 +18,12 @@ export const GUI_SETTINGS = {
   videoPreviews: ['Video previews', 'Play a short video of the selected game in the List view, taken from ScreenScraper.fr. It needs a free ScreenScraper account.', onOff],
   videoSoundPercent: ['Video sound', 'The volume of the video previews.', [[0, 'Off'], ...percent([100, 75, 50, 25, 10])]],
   videoRegion: ['Default region', 'The region whose spelling of a game title is shown when ScreenScraper knows several.', list(['eu', 'us', 'jp'], (value) => value.toUpperCase())],
+  // A GUI with `regionOrder` offers these three; it replaces "Default region". A fourth entry is said before saving.
+  regionOrder: ['Region order', 'Which region comes first: system names, covers, texts and the version offered first.', orders, WHOLE_LIBRARY],
+  descriptionLanguage: ['Description language', 'For descriptions fetched from now on.',
+    [['en', 'English'], ['de', 'German'], ['fr', 'French'], ['es', 'Spanish'], ['it', 'Italian'], ['pt', 'Portuguese']]],
+  picturesFollow: ['Pictures follow', 'Covers by the region order, or by the region of the game file.',
+    [['region', 'Region order'], ['file', 'Region of the game file']], WHOLE_LIBRARY],
   videoPreviewDelaySeconds: ['Preview delay', 'How long a game must stay selected before its video is looked up.', list([5, 10, 15, 20, 25, 30], (value) => `${value} seconds`)],
   videoStorageLimitMb: ['Video storage limit', 'The most space downloaded videos may use on the card. The oldest videos are deleted first when the limit is reached.',
     [...list([256, 512], (value) => `${value} MB`), ...list([1024, 2048, 4096, 8192], (value) => `${value / 1024} GB`), [0, 'Unlimited']]],

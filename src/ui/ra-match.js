@@ -1,3 +1,5 @@
+import { systemKey } from './system-names.js';
+
 // The profile names a game as RetroAchievements does, without an id of the library. This finds it there by title.
 
 // "Legend of Zelda, The" and "The Legend of Zelda" are the same; so are "A - B" and "A: B".
@@ -10,8 +12,8 @@ const same = (a, b) => [...words(a)].sort().join(' ') === [...words(b)].sort().j
 
 // `console` is for example "Genesis/Mega Drive"; only a game of one of these systems counts.
 export function libraryGame(entry, games) {
-  const consoles = (entry.console ?? '').split('/').map((name) => words(name).join(''));
-  return games.find((game) => same(game.title, entry.title) && consoles.includes(words(game.systemName ?? '').join(''))) ?? null;
+  const consoles = (entry.console ?? '').split('/').map(systemKey);
+  return games.find((game) => same(game.title, entry.title) && consoles.includes(systemKey(game.systemName ?? ''))) ?? null;
 }
 
 // A GUI bug: while a disc or arcade game runs, the list saved last is handed out, whatever game it belongs to. A saved

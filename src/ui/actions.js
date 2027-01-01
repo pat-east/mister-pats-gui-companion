@@ -1,13 +1,14 @@
 // What the rows of the Settings tab do. `reload` reads the settings again after a change.
 import { button, call, confirm, el, form, sheet, spinner, toast, unwrap } from './dom.js';
 import { openGameFolders } from './folders.js';
-import { GUI_SETTINGS } from './gui-settings.js';
+import { GUI_SETTINGS, LIBRARY_WIDE } from './gui-settings.js';
 import { openJob, poll, progress } from './jobs.js';
 import { openLostGames } from './lost-games.js';
 import { openMisterSettings } from './mister-settings.js';
 import { state } from './state.js';
 import { openSuggestions } from './suggestions.js';
 import { openBios, openControllers, openHelp, openInstall, openMissingBoxart, openStatistics } from './tools.js';
+import { libraryChanged } from './views.js';
 
 const choose = async (title, key, label, current, options, reload, note) => {
   const values = await form(title, [{ id: key, label, value: current, options }], 'Save', note);
@@ -132,15 +133,21 @@ export function settingsActions(data, { reload, applied, signOut }) {
 
   // A switch flips at once, as in the GUI; more than two values are asked for.
   const change = (key) => async () => {
-    const [title, , choices] = GUI_SETTINGS[key];
+    const [title, , choices, note] = GUI_SETTINGS[key];
     const current = settings[key];
     let value = !current;
     if (typeof current !== 'boolean') {
-      const values = await form(title, [{ id: key, label: title, value: current, options: choices }]);
+      const values = await form(title, [{ id: key, label: title, value: current, options: choices }], 'Save', note);
       if (!values) return;
       value = choices.find(([choice]) => String(choice) === values[key])[0];
+      if (value === current) return;
     }
     applied(await call('changeGuiSettings', { [key]: value }));
+    if (!LIBRARY_WIDE.includes(key)) return;
+    // System names and covers are others now.
+    state.artRevision++;
+    libraryChanged();
+    reload();
   };
 
   return {
